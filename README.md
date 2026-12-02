@@ -59,7 +59,9 @@ python3 -m pytest -v
 - [Системный выкуп б/у техники на Авито: как убрать 5 часов скролла и не терять оборотку на ломбардах (Sponsr)](https://sponsr.ru/avisniper/198299/Sistemnyi_vykup_bu_tehniki_na_Avito_kak_ubrat_5_chasov_ruchnogo_skrolla_i_perestat_teryat_oborotku_na_lombardah_i_skrytyh_defektah/)
 - [Выкуп смартфонов на Авито в 2026 году: куда утекают 10 000 RUB с телефона (Sponsr)](https://sponsr.ru/avisniper/197815/Vykup_smartfonov_na_Avito_v_2026_godu_kuda_utekaut_10_000__s_telefona/)
 - [SuperSeller, Parser24 или бот в одни руки: разбор механик мониторинга (Teletype)](https://teletype.in/@johanlieberto/gzue7Mv4vQJ)
+- [Разбор порогов выкупа RTX, MacBook и PS5 Pro (Teletype)](https://teletype.in/@johanlieberto/pQ0DO_lvGuo)
 - [Практический разбор экономики ремонта и доноров (Subscribe.ru)](https://subscribe.ru/group/remont-i-razbor-elektroniki/19596547/)
+- [Полевой разбор 1,3 млн объявлений на Авито через CV: фейки, полосы OLED и перегретые видеокарты (DTF)](https://dtf.ru/hard/5449804-problemy-s-pokupkoy-na-avito-feyki-i-poddelki-rtx-ps5-iphone)
 - [Architectural write-up in English: Unit-Economics Guardrails and 1-to-1 Deal Routing (DEV.to)](https://dev.to/avisniper/why-naive-classifieds-monitoring-bots-fail-at-scale-unit-economics-guardrails-and-1-to-1-deal-1ke1)
 
 ---

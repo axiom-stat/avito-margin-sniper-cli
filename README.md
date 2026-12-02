@@ -2,7 +2,7 @@
 
 > **Пришли сюда за готовыми сделками, а не настраивать Python вручную?**
 > Живой поток реальных вилок с Авито (отсев копий экранов, ломбардов и убитых АКБ по фото + готовый расчет 7% комиссии и чистой прибыли):
-> **[Канал живых сделок @avisniper_live](https://t.me/avisniper_live)** · **[Забрать 4 дня теста за 0 RUB в @AviSniperRuBot](https://t.me/AviSniperRuBot?start=ref_github_cli)** · **[Сравнение ботов на avisniper.ru](https://avisniper.ru/compare/avitoria/)**
+> **[Канал живых сделок @avisniper_live](https://t.me/avisniper_live)** · **[Забрать 4 дня теста за 0 RUB в @AviSniperRuBot](https://t.me/AviSniperRuBot?start=github_cli)** · **[Сравнение ботов на avisniper.ru](https://avisniper.ru/compare/avitoria/)**
 
 Легкая CLI-утилита на чистом Python (стандартная библиотека, 0 внешних зависимостей) для быстрого расчета чистой прибыли, ROI и безопасного потолка выкупа б/у электроники на Авито в трех режимах работы: `retail` (Витрина), `repair` (Ремонт) и `donor` (Доноры)
 
@@ -52,7 +52,7 @@ python3 -m pytest -v
 - [Сравнение: AviSniper vs SuperSeller](https://avisniper.ru/compare/superseller/)
 - [Сравнение: AviSniper vs Parser24](https://avisniper.ru/compare/parser24/)
 - [Разбор порогов выкупа видеокарт RTX на Авито](https://avisniper.ru/parser-avito-videokarty/)
-- [4 дня бесплатного теста без карты и пароля Авито в Telegram-боте](https://t.me/AviSniperRuBot?start=ref_github_cli)
+- [4 дня бесплатного теста без карты и пароля Авито в Telegram-боте](https://t.me/AviSniperRuBot?start=github_cli)
 
 ## Полевые разборы и методика расчетов
 

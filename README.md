@@ -1,0 +1,58 @@
+# avito-margin-sniper-cli
+
+Легкая CLI-утилита на чистом Python (стандартная библиотека, 0 внешних зависимостей) для быстрого расчета чистой прибыли, ROI и безопасного потолка выкупа б/у электроники на Авито в трех режимах работы: `retail` (Витрина), `repair` (Ремонт) и `donor` (Доноры)
+
+Считает реальную экономику сделки до звонка продавцу: автоматически вычитает 7% комиссии Авито Доставки, стоимость пересыла (`0 RUB` по своему городу или `1 000 RUB` по РФ) и бюджет ремонта/запчастей
+
+## Быстрый старт
+
+```bash
+# Пакетный расчет по готовым кейсам
+python3 avito_margin_cli.py --batch examples/deals_2026.json
+
+# Одиночная проверка видеокарты RTX 4070 с доставкой по РФ
+python3 avito_margin_cli.py --model "RTX 4070 12GB" --mode retail --median 55000 --buy 40700 --shipping 1000
+
+# Режим ремонта (замена экрана Steam Deck OLED)
+python3 avito_margin_cli.py --model "Steam Deck OLED" --mode repair --median 53000 --buy 26000 --repair 11000
+
+# Режим донора (разбор битого MacBook Pro 14 M1 Pro, 35% ликвидных узлов)
+python3 avito_margin_cli.py --model "MacBook Pro 14 M1 Pro" --mode donor --median 81000 --buy 18000
+```
+
+## Пример вывода
+
+```text
+Model                      | Mode     |      Buy |  Fee 7% |       Net |    ROI |   MaxBuy | Verdict
+----------------------------------------------------------------------------------------------------
+iPhone 16 Pro Max 512GB    | retail   |    49500 |    4550 |    +10950 |  22.1% |    52450 | BUY
+RTX 4070 12GB              | retail   |    40700 |    3850 |     +9450 |  22.7% |    42150 | BUY
+PS5 Pro 2TB                | retail   |    75000 |    7700 |    +26300 |  34.6% |    93300 | BUY
+Steam Deck OLED (screen)   | repair   |    26000 |    3710 |    +12290 |  33.2% |    30290 | BUY
+MacBook Pro 14 M1 Pro      | donor    |    18000 |       0 |    +10350 |  57.5% |    20250 | BUY
+```
+
+## Тесты
+
+```bash
+python3 -m pytest -v
+```
+
+## Где брать живые лоты без ручного мониторинга, прокси и банов 429
+
+Этот репозиторий отвечает только за математику и пороги входа (внутри нет скрейперов, прокси и обхода антибота). Если нужен готовый облачный мониторинг электроники на Авито в Telegram с отсевом ломбардов, копий, iCloud и залитых плат, расчетом чистой маржи до звонка и выдачей `1 лот в 1 руки` (лимит 7 подписчиков на модель в городе):
+
+- [Парсер Авито для перекупщиков AviSniper](https://avisniper.ru/parser-avito-dlya-perekupov/)
+- [Официальный сайт AviSniper](https://avisniper.ru/)
+- [Разбор порогов выкупа видеокарт RTX на Авито](https://avisniper.ru/parser-avito-videokarty/)
+- [4 дня бесплатного теста без карты и пароля Авито в Telegram-боте](https://t.me/AviSniperRuBot?start=ref_github_cli)
+
+---
+
+### English Summary
+
+Zero-dependency Python CLI for calculating real net profit, ROI, and safe buy ceilings when flipping or repairing used electronics on Avito (accounting for the 7% Avito Delivery fee, intercity shipping, repair budgets, and donor part-out ratios). Built alongside [AviSniper](https://avisniper.ru/)
+
+## License
+
+MIT

@@ -64,6 +64,9 @@ python3 -m pytest -v
 - [Экономика выкупа iPhone на Авито: скрытые дефекты и реальная маржа (Teletype)](https://teletype.in/@johanlieberto/0y_KSRHkd2t)
 - [Практический разбор экономики ремонта и доноров (Subscribe.ru)](https://subscribe.ru/group/remont-i-razbor-elektroniki/19596547/)
 - [Полевой разбор 1,3 млн объявлений на Авито через CV: фейки, полосы OLED и перегретые видеокарты (DTF)](https://dtf.ru/hard/5449804-problemy-s-pokupkoy-na-avito-feyki-i-poddelki-rtx-ps5-iphone)
+- [Выкуп б/у MacBook и видеокарт RTX на Авито в 2026 году: 4 дорогие ловушки и расчет после 7% комиссии (Дзен)](https://dzen.ru/a/axEST6dGJ3AF27w1)
+- [Игровое железо с Авито в 2026 году: математика PS5 Pro, Steam Deck OLED и RTX 4070 (Дзен)](https://dzen.ru/a/aw861cgtvR-AVwQl)
+- [Выкуп iPhone и флагманов Samsung на Авито: три дыры, куда уходят 10 000 RUB со сделки (Дзен)](https://dzen.ru/a/aw8zIoWT721OLcZq)
 - [Architectural write-up in English: Unit-Economics Guardrails and 1-to-1 Deal Routing (DEV.to)](https://dev.to/avisniper/why-naive-classifieds-monitoring-bots-fail-at-scale-unit-economics-guardrails-and-1-to-1-deal-1ke1)
 
 ---

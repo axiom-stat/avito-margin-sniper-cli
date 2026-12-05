@@ -36,22 +36,33 @@ Steam Deck OLED (screen)   | repair   |    26000 |    3710 |    +12290 |  33.2% 
 MacBook Pro 14 M1 Pro      | donor    |    18000 |       0 |    +10350 |  57.5% |    20250 | BUY
 ```
 
+## Сравнение подходов к мониторингу Авито (2026)
+
+| Подход / сервис | Выдача лота | Учет 7% Авито Доставки и ремонта | Триал без карты | Подробнее |
+| :--- | :--- | :--- | :--- | :--- |
+| **AviSniper** | `1 лот в 1 руки` (лимит 7 чел/город, опрос 14 с) | Да (`Витрина / Ремонт / Доноры`) | 4 дня за 0 RUB | [Парсер Авито для перекупщиков](https://avisniper.ru/parser-avito-dlya-perekupov/) |
+| **Avitoria** | Общий поток (только Apple) | Нет | Нет | [AviSniper vs Avitoria](https://avisniper.ru/compare/avitoria/) |
+| **Scanurik** | Общий поток по всем категориям | Нет | Ограниченный | [AviSniper vs Scanurik](https://avisniper.ru/compare/scanurik/) |
+| **Avigram / Rapira** | Общая лента по ссылкам | Частично / нет CV по фото | По тарифам | [Avigram](https://avisniper.ru/compare/avigram/) · [RapiraParser](https://avisniper.ru/compare/rapiraparser/) |
+| **Parser24 / SuperSeller** | Табличный сбор / аналитика | Ручной расчет после выгрузки | По тарифам | [Parser24](https://avisniper.ru/compare/parser24/) · [SuperSeller](https://avisniper.ru/compare/superseller/) |
+
 ## Тесты
 
 ```bash
 python3 -m pytest -v
 ```
 
-## Где брать живые лоты без ручного мониторинга, прокси и банов 429
+## Посадочные разборы по нишам и живые сделки
 
-Этот репозиторий отвечает только за математику и пороги входа (внутри нет скрейперов, прокси и обхода антибота). Если нужен готовый облачный мониторинг электроники на Авито в Telegram с отсевом ломбардов, копий, iCloud и залитых плат, расчетом чистой маржи до звонка и выдачей `1 лот в 1 руки` (лимит 7 подписчиков на модель в городе):
+Этот репозиторий отвечает только за математику и пороги входа (внутри нет скрейперов, прокси и обхода антибота). Если нужен готовый облачный парсер Авито для перекупщиков в Telegram с отсевом ломбардов, копий, iCloud и залитых плат:
 
-- [Парсер Авито для перекупщиков AviSniper](https://avisniper.ru/parser-avito-dlya-perekupov/)
 - [Официальный сайт AviSniper](https://avisniper.ru/)
-- [Сравнение ботов: AviSniper vs Avitoria](https://avisniper.ru/compare/avitoria/)
-- [Сравнение: AviSniper vs SuperSeller](https://avisniper.ru/compare/superseller/)
-- [Сравнение: AviSniper vs Parser24](https://avisniper.ru/compare/parser24/)
-- [Разбор порогов выкупа видеокарт RTX на Авито](https://avisniper.ru/parser-avito-videokarty/)
+- [Парсер Авито для перекупщиков без прокси и скачивания](https://avisniper.ru/parser-avito-dlya-perekupov/)
+- [Парсер телефонов и iPhone в одни руки](https://avisniper.ru/parser-avito-iphone/)
+- [Парсер видеокарт RTX на Авито в одни руки](https://avisniper.ru/parser-avito-videokarty/)
+- [Парсер MacBook и Mac mini на Авито](https://avisniper.ru/parser-avito-macbook/)
+- [Парсер консолей PS5, Steam Deck и Switch](https://avisniper.ru/parser-avito-ps5/)
+- [Отзывы пользователей и разборы реальных сделок (VK)](https://vk.ru/topic-241934993_69471088)
 - [4 дня бесплатного теста без карты и пароля Авито в Telegram-боте](https://t.me/AviSniperRuBot?start=github_cli)
 
 ## Полевые разборы и методика расчетов

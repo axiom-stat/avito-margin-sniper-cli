@@ -45,7 +45,11 @@
 
 <div align="center">
   <a href="https://axiom-stat.github.io/avito-margin-sniper-cli/">
-    <img src="./assets/workbench-preview.png" alt="Веб-инструмент avito-margin-sniper v2.0 для расчета чистой маржи и потолка выкупа" width="880" />
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/workbench-preview-dark.png" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/workbench-preview.png" />
+      <img src="./assets/workbench-preview-dark.png" alt="Веб-инструмент avito-margin-sniper v2.0 для расчета чистой маржи и потолка выкупа" width="880" />
+    </picture>
   </a>
   <br />
   <sub>Нажмите на скриншот, чтобы открыть мобильную версию на <a href="https://axiom-stat.github.io/avito-margin-sniper-cli/">axiom-stat.github.io/avito-margin-sniper-cli</a> (100% паритет расчетов с Python CLI + встроенный справочник 140 A-кодов Apple)</sub>

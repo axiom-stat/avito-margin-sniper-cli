@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>avito-margin-sniper v2.0 - Расчет маржи и A-коды Apple</title>
+  <meta name="description" content="Инструмент расчета чистой маржи, ROI и потолка цены выкупа б/у электроники на Авито и маркетплейсах, со справочником Apple A-кодов">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23111315'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23F6F7F5' font-family='monospace' font-size='13' font-weight='700'%3EAM%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg-canvas: #F6F7F5;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #ECEFEA;
+      --ink-primary: #111315;
+      --ink-secondary: #4A5258;
+      --ink-muted: #636C72;
+      --ink-inverse: #FFFFFF;
+      --hairline: #D4DAD5;
+      --hairline-strong: #111315;
+      --accent-action: #111315;
+      --verdict-buy: #0E6642;
+      --verdict-buy-bg: #E6F4EE;
+      --verdict-neg: #8F5200;
+      --verdict-neg-bg: #FDF3E3;
+      --verdict-skip: #B02318;
+      --verdict-skip-bg: #FDECEB;
+      --font-sans: system-ui, -apple-system, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      overflow-x: clip;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: var(--ink-primary);
+      text-decoration: none;
+    }
+
+    button,
+    input,
+    select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--hairline-strong);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top instrument bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .tablist {
+      display: inline-flex;
+      background-color: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      gap: 2px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 0 14px;
+      min-height: 38px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background-color: var(--accent-action);
+      color: var(--ink-inverse);
+    }
+
+    .tab-btn:active {
+      transform: scale(0.985);
+    }
+
+    .repo-link {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      transition: opacity 140ms var(--ease-out);
+    }
+
+    @media (hover: hover) {
+      .repo-link:hover {
+        color: var(--ink-primary);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      .tab-btn[aria-selected="false"]:hover {
+        color: var(--ink-primary);
+      }
+
+      .preset-btn:hover,
+      .quick-ship-btn:hover,
+      .cat-btn:hover,
+      .use-model-btn:hover {
+        border-color: var(--hairline-strong);
+        color: var(--ink-primary);
+      }
+
+      .btn-primary:hover {
+        opacity: 0.9;
+      }
+
+      .btn-secondary:hover {
+        background-color: var(--bg-subtle);
+      }
+
+      .footer-link:hover {
+        color: var(--ink-primary);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+    }
+
+    /* Mobile sticky summary strip */
+    .mobile-sticky-bar {
+      display: none;
+    }
+
+    main {
+      flex: 1 0 auto;
+      padding: 18px 0 36px;
+    }
+
+    .panel-hidden {
+      display: none;
+    }
+
+    /* Presets bar */
+    .presets-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--hairline);
+      flex-wrap: wrap;
+    }
+
+    .presets-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.02em;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      background-color: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 0 11px;
+      min-height: 36px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+    }
+
+    .preset-btn[aria-pressed="true"] {
+      border-color: var(--hairline-strong);
+      background-color: var(--bg-subtle);
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .preset-btn:active {
+      transform: scale(0.985);
+    }
+
+    /* Workbench layout */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 36px;
+      align-items: start;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+
+    .section-note {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 22px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .quick-ship-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .quick-ship-btn {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      background-color: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 2px 8px;
+      min-height: 26px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: transform 140ms var(--ease-out);
+    }
+
+    .quick-ship-btn:active {
+      transform: scale(0.97);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background-color: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      gap: 3px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      border: 1px solid var(--hairline);
+    }
+
+    .seg-btn:active {
+      transform: scale(0.985);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .text-input,
+    .select-input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      font-size: 16px;
+      line-height: 1.25;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      color: var(--ink-primary);
+      min-width: 0;
+    }
+
+    .select-input {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 36px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.25 4.25L6 8L9.75 4.25' stroke='%23111315' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 12px 12px;
+      cursor: pointer;
+    }
+
+    .text-input.mono-input {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      padding-right: 52px;
+    }
+
+    .text-input.mono-input.unit-pct {
+      padding-right: 34px;
+    }
+
+    .text-input:focus,
+    .select-input:focus {
+      outline: none;
+      border-color: var(--hairline-strong);
+    }
+
+    .text-input:disabled {
+      background-color: var(--bg-subtle);
+      color: var(--ink-muted);
+      cursor: not-allowed;
+    }
+
+    .input-unit {
+      position: absolute;
+      right: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .form-divider {
+      border: 0;
+      border-top: 1px solid var(--hairline);
+      margin: 4px 0;
+    }
+
+    .donor-block {
+      padding: 14px 0 4px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .donor-block[hidden] {
+      display: none;
+    }
+
+    /* Sticky summary ledger */
+    .summary-panel {
+      position: sticky;
+      top: 20px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--hairline);
+      border-top: 3px solid var(--hairline-strong);
+      border-radius: var(--radius-md);
+      padding: 22px;
+    }
+
+    .verdict-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .verdict-tag {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+      color: var(--ink-secondary);
+    }
+
+    .verdict-tag[data-verdict="BUY"] {
+      background-color: var(--verdict-buy-bg);
+      color: var(--verdict-buy);
+    }
+
+    .verdict-tag[data-verdict="NEGOTIATE"] {
+      background-color: var(--verdict-neg-bg);
+      color: var(--verdict-neg);
+    }
+
+    .verdict-tag[data-verdict="SKIP"] {
+      background-color: var(--verdict-skip-bg);
+      color: var(--verdict-skip);
+    }
+
+    .roi-readout {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+    }
+
+    .profit-figure {
+      font-family: var(--font-mono);
+      font-size: clamp(2rem, 3.6vw, 2.55rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .profit-figure[data-verdict="BUY"] {
+      color: var(--verdict-buy);
+    }
+
+    .profit-figure[data-verdict="NEGOTIATE"] {
+      color: var(--verdict-neg);
+    }
+
+    .profit-figure[data-verdict="SKIP"] {
+      color: var(--verdict-skip);
+    }
+
+    .profit-caption {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin: 4px 0 0;
+    }
+
+    .empty-state {
+      padding: 18px 0;
+      color: var(--ink-secondary);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .empty-state[hidden] {
+      display: none;
+    }
+
+    .ledger-block[hidden] {
+      display: none;
+    }
+
+    .ledger-list {
+      list-style: none;
+      margin: 18px 0 0;
+      padding: 14px 0 0;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .ledger-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .ledger-key {
+      color: var(--ink-secondary);
+      min-width: 0;
+    }
+
+    .ledger-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .ledger-val.is-strong {
+      font-weight: 700;
+    }
+
+    .ledger-subnote {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 2px 0 0;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-actions {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      appearance: none;
+      width: 100%;
+      min-height: 46px;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-action);
+      color: var(--ink-inverse);
+      border: 1px solid var(--accent-action);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      border: 1px solid var(--hairline-strong);
+    }
+
+    .btn-primary:active,
+    .btn-secondary:active {
+      transform: scale(0.985);
+    }
+
+    .btn-primary:disabled,
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .action-feedback {
+      min-height: 20px;
+      margin: 8px 0 0;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--verdict-buy);
+      text-align: center;
+    }
+
+    /* Tab 2: Apple A-code Decoder */
+    .decoder-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .search-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .search-clear-btn {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      background-color: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 46px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 140ms var(--ease-out);
+    }
+
+    .search-clear-btn:active {
+      transform: scale(0.985);
+    }
+
+    .cat-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cat-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cat-btn {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      background-color: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 140ms var(--ease-out);
+    }
+
+    .cat-btn[aria-pressed="true"] {
+      background-color: var(--accent-action);
+      border-color: var(--accent-action);
+      color: var(--ink-inverse);
+    }
+
+    .cat-btn:active {
+      transform: scale(0.985);
+    }
+
+    .decoder-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .decoder-table-wrap {
+      width: 100%;
+    }
+
+    .decoder-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .decoder-table th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      padding: 10px 10px 10px 0;
+      border-bottom: 1px solid var(--hairline-strong);
+    }
+
+    .decoder-table td {
+      padding: 12px 10px 12px 0;
+      border-bottom: 1px solid var(--hairline);
+      vertical-align: middle;
+      font-size: 14px;
+    }
+
+    .code-cell {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .model-cell {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .year-cell {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .meta-cell {
+      color: var(--ink-secondary);
+    }
+
+    .action-cell {
+      text-align: right;
+      padding-right: 0;
+      white-space: nowrap;
+    }
+
+    .use-model-btn {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 140ms var(--ease-out);
+    }
+
+    .use-model-btn:active {
+      transform: scale(0.985);
+    }
+
+    .decoder-empty {
+      padding: 28px 0;
+      color: var(--ink-secondary);
+      font-size: 14px;
+    }
+
+    /* Footer */
+    .app-footer {
+      border-top: 1px solid var(--hairline);
+      padding: 18px 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 18px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+    }
+
+    .footer-link {
+      color: var(--ink-secondary);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* Responsive: Mobile workbench <= 860px */
+    @media (max-width: 860px) {
+      .app-shell {
+        padding: 0 14px;
+      }
+
+      .topbar {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 0;
+      }
+
+      .tablist {
+        order: 3;
+        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      .tab-btn {
+        min-height: 44px;
+        padding: 0 10px;
+      }
+
+      .mobile-sticky-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--hairline-strong);
+        margin: 0 -14px 14px;
+        padding: 9px 14px;
+      }
+
+      .mobile-sticky-bar.panel-hidden {
+        display: none;
+      }
+
+      .msb-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .msb-left .verdict-tag {
+        font-size: 11px;
+        padding: 4px 7px;
+      }
+
+      .msb-net {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .msb-net[data-verdict="BUY"] {
+        color: var(--verdict-buy);
+      }
+
+      .msb-net[data-verdict="NEGOTIATE"] {
+        color: var(--verdict-neg);
+      }
+
+      .msb-net[data-verdict="SKIP"] {
+        color: var(--verdict-skip);
+      }
+
+      .msb-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 1px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-secondary);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .workbench {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+      }
+
+      .summary-panel {
+        position: static;
+        padding: 18px 16px;
+      }
+
+      .presets-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        margin-bottom: 16px;
+        padding-bottom: 14px;
+      }
+
+      .presets-bar::-webkit-scrollbar {
+        display: none;
+      }
+
+      .preset-btn {
+        min-height: 44px;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .quick-ship-group {
+        gap: 6px;
+      }
+
+      .quick-ship-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .cat-btn {
+        min-height: 44px;
+      }
+
+      .footer-links {
+        gap: 0 16px;
+      }
+
+      .footer-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .field-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .decoder-table thead {
+        display: none;
+      }
+
+      .decoder-table,
+      .decoder-table tbody,
+      .decoder-table tr,
+      .decoder-table td {
+        display: block;
+        width: 100%;
+      }
+
+      .decoder-table tr {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .decoder-table td {
+        padding: 2px 0;
+        border-bottom: 0;
+      }
+
+      .action-cell {
+        text-align: left;
+        margin-top: 8px;
+      }
+
+      .use-model-btn {
+        min-height: 44px;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .msb-max {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tab-btn,
+      .preset-btn,
+      .seg-btn,
+      .quick-ship-btn,
+      .btn-primary,
+      .btn-secondary,
+      .search-clear-btn,
+      .cat-btn,
+      .use-model-btn,
+      .repo-link {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-name">avito-margin-sniper</span>
+        <span class="brand-ver">v2.0</span>
+      </div>
+
+      <nav class="tablist" role="tablist" aria-label="Разделы инструмента">
+        <button
+          type="button"
+          class="tab-btn"
+          id="tab-margin"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-margin"
+        >Расчет маржи</button>
+        <button
+          type="button"
+          class="tab-btn"
+          id="tab-codes"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-codes"
+        >A-коды Apple</button>
+      </nav>
+
+      <a
+        class="repo-link"
+        href="https://github.com/axiom-stat/avito-margin-sniper-cli"
+        target="_blank"
+        rel="noopener noreferrer"
+      >GitHub -&gt;</a>
+    </header>
+
+    <div class="mobile-sticky-bar" id="mobileStickyBar" aria-live="polite">
+      <div class="msb-left">
+        <span class="verdict-tag" id="msbVerdict" data-verdict="BUY">BUY</span>
+        <span class="msb-net" id="msbNet" data-verdict="BUY">+18 600 RUB</span>
+      </div>
+      <div class="msb-right">
+        <span id="msbRoi">ROI 20.0%</span>
+        <span class="msb-max" id="msbMaxBuy">Max 103 600</span>
+      </div>
+    </div>
+
+    <main>
+      <section id="panel-margin" role="tabpanel" aria-labelledby="tab-margin">
+        <div class="presets-bar" aria-label="Быстрые кейсы рынка 2026">
+          <span class="presets-label">Кейсы 2026</span>
+          <button type="button" class="preset-btn" data-preset="iphone16pm" aria-pressed="true">iPhone 16 Pro Max</button>
+          <button type="button" class="preset-btn" data-preset="rtx4070" aria-pressed="false">RTX 4070</button>
+          <button type="button" class="preset-btn" data-preset="ps5pro" aria-pressed="false">PS5 Pro</button>
+          <button type="button" class="preset-btn" data-preset="steamdeck" aria-pressed="false">Steam Deck</button>
+          <button type="button" class="preset-btn" data-preset="mbp14" aria-pressed="false">MBP 14 Донор</button>
+          <button type="button" class="preset-btn" data-preset="mba13" aria-pressed="false">MBA 13 M2</button>
+        </div>
+
+        <div class="workbench">
+          <div class="params-col">
+            <div class="section-head">
+              <h1 class="section-title">Параметры сделки</h1>
+              <span class="section-note">Python CLI v2 паритет</span>
+            </div>
+
+            <div class="form-stack">
+              <div class="field">
+                <span class="field-label" id="modeGroupLabel">Режим работы</span>
+                <div class="segmented" role="group" aria-labelledby="modeGroupLabel">
+                  <button type="button" class="seg-btn" data-mode="retail" aria-pressed="true">Витрина</button>
+                  <button type="button" class="seg-btn" data-mode="repair" aria-pressed="false">Ремонт</button>
+                  <button type="button" class="seg-btn" data-mode="donor" aria-pressed="false">Донор</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="inputModel">Модель устройства</label>
+                <input
+                  id="inputModel"
+                  class="text-input"
+                  type="text"
+                  value="iPhone 16 Pro Max 512GB"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <label class="field-label" for="inputMedian">Рыночная медиана</label>
+                  <div class="input-wrap">
+                    <input
+                      id="inputMedian"
+                      class="text-input mono-input"
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      step="500"
+                      value="120000"
+                    >
+                    <span class="input-unit">RUB</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inputBuy">Цена выкупа</label>
+                  <div class="input-wrap">
+                    <input
+                      id="inputBuy"
+                      class="text-input mono-input"
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      step="500"
+                      value="93000"
+                    >
+                    <span class="input-unit">RUB</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <label class="field-label" for="selectPlatform">Площадка продажи</label>
+                  <select id="selectPlatform" class="select-input">
+                    <option value="avito_electronics_7">Авито Электроника (7%)</option>
+                    <option value="avito_pc_parts_9">Авито Комплектующие ПК (9%)</option>
+                    <option value="avito_5">Авито Базовый тариф (5%)</option>
+                    <option value="ozon_fbo">Ozon FBO (15% ориентир)</option>
+                    <option value="wb_fbs">Wildberries FBS (15% ориентир)</option>
+                    <option value="yandex_market">Яндекс Маркет (14% ориентир)</option>
+                    <option value="custom">Своя ставка комиссии</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inputFeePct">Комиссия площадки</label>
+                  <div class="input-wrap">
+                    <input
+                      id="inputFeePct"
+                      class="text-input mono-input unit-pct"
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      max="50"
+                      step="0.5"
+                      value="7"
+                    >
+                    <span class="input-unit">%</span>
+                  </div>
+                  <p class="field-hint" id="feeHint">Диапазон 0..50%</p>
+                </div>
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <label class="field-label" for="selectTax">Налоговый режим</label>
+                  <select id="selectTax" class="select-input">
+                    <option value="none">Без налога (0%)</option>
+                    <option value="npd_4">НПД 4% (физлица)</option>
+                    <option value="npd_6">НПД 6% (ИП / юрлица)</option>
+                    <option value="usn_6">УСН 6% (Доходы)</option>
+                    <option value="usn_15_profit">УСН 15% (Доходы минус расходы)</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inputTaxPct">Ставка налога</label>
+                  <div class="input-wrap">
+                    <input
+                      id="inputTaxPct"
+                      class="text-input mono-input unit-pct"
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      max="50"
+                      step="0.5"
+                      value="0"
+                    >
+                    <span class="input-unit">%</span>
+                  </div>
+                  <p class="field-hint" id="taxHint">Без вычета налога</p>
+                </div>
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <div class="field-label-row">
+                    <label class="field-label" for="inputShip">Доставка</label>
+                    <div class="quick-ship-group">
+                      <button type="button" class="quick-ship-btn" data-ship="0">0</button>
+                      <button type="button" class="quick-ship-btn" data-ship="1000">1 000</button>
+                    </div>
+                  </div>
+                  <div class="input-wrap">
+                    <input
+                      id="inputShip"
+                      class="text-input mono-input"
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      step="100"
+                      value="0"
+                    >
+                    <span class="input-unit">RUB</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-label-row">
+                    <label class="field-label" for="inputRepair">Ремонт и запчасти</label>
+                  </div>
+                  <div class="input-wrap">
+                    <input
+                      id="inputRepair"
+                      class="text-input mono-input"
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      step="500"
+                      value="0"
+                    >
+                    <span class="input-unit">RUB</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="donor-block" id="donorBlock" hidden>
+                <div class="field-grid">
+                  <div class="field">
+                    <label class="field-label" for="inputDonorRecovery">Возврат ликвидных узлов</label>
+                    <div class="input-wrap">
+                      <input
+                        id="inputDonorRecovery"
+                        class="text-input mono-input unit-pct"
+                        type="number"
+                        inputmode="decimal"
+                        min="1"
+                        max="100"
+                        step="1"
+                        value="35"
+                      >
+                      <span class="input-unit">%</span>
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="inputDonorCap">Потолок выкупа донора</label>
+                    <div class="input-wrap">
+                      <input
+                        id="inputDonorCap"
+                        class="text-input mono-input unit-pct"
+                        type="number"
+                        inputmode="decimal"
+                        min="1"
+                        max="100"
+                        step="1"
+                        value="25"
+                      >
+                      <span class="input-unit">%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="form-divider">
+
+              <div class="field-grid">
+                <div class="field">
+                  <label class="field-label" for="inputTarget">Целевая чистая прибыль</label>
+                  <div class="input-wrap">
+                    <input
+                      id="inputTarget"
+                      class="text-input mono-input"
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      step="500"
+                      value="8000"
+                    >
+                    <span class="input-unit">RUB</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="inputMinRoi">Минимальный ROI для BUY</label>
+                  <div class="input-wrap">
+                    <input
+                      id="inputMinRoi"
+                      class="text-input mono-input unit-pct"
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      max="500"
+                      step="0.5"
+                      value="18"
+                    >
+                    <span class="input-unit">%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="summary-panel" aria-label="Итог расчета сделки">
+            <div class="section-head">
+              <h2 class="section-title">Итог сделки</h2>
+              <span class="section-note" id="summaryModeTag">retail</span>
+            </div>
+
+            <div class="empty-state" id="emptyState" hidden>
+              Укажите рыночную медиану и цену выкупа больше 0 RUB
+            </div>
+
+            <div class="ledger-block" id="ledgerBlock" aria-live="polite">
+              <div class="verdict-row">
+                <span class="verdict-tag" id="outVerdict" data-verdict="BUY">BUY</span>
+                <span class="roi-readout" id="outRoi">ROI 20.0%</span>
+              </div>
+
+              <p class="profit-figure" id="outNet" data-verdict="BUY">+18 600 RUB</p>
+              <p class="profit-caption">Чистая прибыль после комиссии, налога и расходов</p>
+
+              <ul class="ledger-list">
+                <li class="ledger-item">
+                  <span class="ledger-key">Потолок выкупа (MaxBuy)</span>
+                  <span class="ledger-val is-strong" id="outMaxBuy">103 600 RUB</span>
+                </li>
+                <li>
+                  <p class="ledger-subnote" id="outBuyGap">Запас к потолку: +10 600 RUB</p>
+                </li>
+                <li class="ledger-item">
+                  <span class="ledger-key">Всего вложений</span>
+                  <span class="ledger-val" id="outInvested">93 000 RUB</span>
+                </li>
+              </ul>
+
+              <ul class="ledger-list">
+                <li class="ledger-item">
+                  <span class="ledger-key" id="labelGross">Валовая выручка</span>
+                  <span class="ledger-val" id="outGross">120 000 RUB</span>
+                </li>
+                <li class="ledger-item">
+                  <span class="ledger-key" id="labelFee">Комиссия (7%)</span>
+                  <span class="ledger-val" id="outFee">-8 400 RUB</span>
+                </li>
+                <li class="ledger-item">
+                  <span class="ledger-key" id="labelTax">Налог (0%)</span>
+                  <span class="ledger-val" id="outTax">0 RUB</span>
+                </li>
+                <li class="ledger-item">
+                  <span class="ledger-key">Доставка</span>
+                  <span class="ledger-val" id="outShip">0 RUB</span>
+                </li>
+                <li class="ledger-item">
+                  <span class="ledger-key">Ремонт</span>
+                  <span class="ledger-val" id="outRepair">0 RUB</span>
+                </li>
+                <li class="ledger-item">
+                  <span class="ledger-key">Выкуп</span>
+                  <span class="ledger-val" id="outBuy">-93 000 RUB</span>
+                </li>
+              </ul>
+
+              <div class="ledger-actions">
+                <button type="button" class="btn-primary" id="btnCopySummary">Копировать расчет</button>
+                <button type="button" class="btn-secondary" id="btnCopyLink">Ссылка на расчет</button>
+              </div>
+              <p class="action-feedback" id="actionFeedback" aria-live="polite"></p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="panel-codes" class="panel-hidden" role="tabpanel" aria-labelledby="tab-codes">
+        <div class="section-head">
+          <h2 class="section-title">Справочник Apple Model Numbers (A-коды)</h2>
+          <span class="section-note">Оффлайн база: 140 моделей</span>
+        </div>
+
+        <div class="decoder-controls">
+          <div class="search-row">
+            <div class="field">
+              <label class="field-label" for="inputCodeSearch">Поиск по A-коду, модели, чипу или типу SIM</label>
+              <input
+                id="inputCodeSearch"
+                class="text-input"
+                type="search"
+                placeholder="Например: A2442, 3296, M3 Pro, eSIM, Dual SIM, Ultra 2"
+                autocomplete="off"
+                spellcheck="false"
+              >
+            </div>
+            <button type="button" class="search-clear-btn" id="btnClearSearch">Сброс</button>
+          </div>
+
+          <div class="cat-bar">
+            <div class="cat-buttons" role="group" aria-label="Категории устройств Apple">
+              <button type="button" class="cat-btn" data-cat="all" aria-pressed="true">Все (140)</button>
+              <button type="button" class="cat-btn" data-cat="iPhone" aria-pressed="false">iPhone (58)</button>
+              <button type="button" class="cat-btn" data-cat="MacBook" aria-pressed="false">MacBook (20)</button>
+              <button type="button" class="cat-btn" data-cat="iPad" aria-pressed="false">iPad (37)</button>
+              <button type="button" class="cat-btn" data-cat="Watch" aria-pressed="false">Apple Watch (25)</button>
+            </div>
+            <span class="decoder-count" id="decoderCount">Показано 140 из 140</span>
+          </div>
+        </div>
+
+        <div class="decoder-table-wrap">
+          <table class="decoder-table" id="decoderTable">
+            <thead>
+              <tr>
+                <th>A-код</th>
+                <th>Модель</th>
+                <th>Год</th>
+                <th>Регион / Чип</th>
+                <th>SIM / Конфигурация</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="decoderBody"></tbody>
+          </table>
+          <p class="decoder-empty" id="decoderEmpty" hidden>
+            Ничего не найдено. Проверьте номер модели на корпусе или в Настройках устройства
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Чистая математика юнит-экономики без трекеров и внешних CDN</span>
+      <div class="footer-links">
+        <a class="footer-link" href="https://github.com/axiom-stat/avito-margin-sniper-cli" target="_blank" rel="noopener noreferrer">CLI на Python (0 deps)</a>
+        <a class="footer-link" href="https://avisniper.ru/" target="_blank" rel="noopener noreferrer">avisniper.ru</a>
+        <a class="footer-link" href="https://t.me/avisniper_live" target="_blank" rel="noopener noreferrer">@avisniper_live</a>
+        <a class="footer-link" href="https://t.me/AviSniperRuBot?start=github_cli" target="_blank" rel="noopener noreferrer">Бот в TG</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const PLATFORMS = {
+        avito_electronics_7: { rate: 0.07, label: "Авито Электроника 7%" },
+        avito_pc_parts_9: { rate: 0.09, label: "Авито Комплектующие ПК 9%" },
+        avito_5: { rate: 0.05, label: "Авито Базовый 5%" },
+        ozon_fbo: { rate: 0.15, label: "Ozon FBO 15%" },
+        wb_fbs: { rate: 0.15, label: "Wildberries FBS 15%" },
+        yandex_market: { rate: 0.14, label: "Яндекс Маркет 14%" },
+        custom: { rate: null, label: "Своя ставка" }
+      };
+
+      const TAX_PRESETS = {
+        none: { rate: 0.0, base: "none", label: "Без налога" },
+        npd_4: { rate: 0.04, base: "revenue", label: "НПД 4% с выручки" },
+        npd_6: { rate: 0.06, base: "revenue", label: "НПД 6% с выручки" },
+        usn_6: { rate: 0.06, base: "revenue", label: "УСН 6% с выручки" },
+        usn_15_profit: { rate: 0.15, base: "profit", label: "УСН 15% с прибыли" }
+      };
+
+      const VALID_MODES = new Set(["retail", "repair", "donor"]);
+
+      const PRESETS = {
+        iphone16pm: {
+          model: "iPhone 16 Pro Max 512GB",
+          mode: "retail",
+          platform: "avito_electronics_7",
+          feePct: 7,
+          taxPreset: "none",
+          taxPct: 0,
+          median: 120000,
+          buy: 93000,
+          ship: 0,
+          repair: 0,
+          target: 8000,
+          minRoi: 18
+        },
+        rtx4070: {
+          model: "RTX 4070 12GB",
+          mode: "retail",
+          platform: "avito_pc_parts_9",
+          feePct: 9,
+          taxPreset: "none",
+          taxPct: 0,
+          median: 55000,
+          buy: 39500,
+          ship: 1000,
+          repair: 0,
+          target: 8000,
+          minRoi: 18
+        },
+        ps5pro: {
+          model: "PS5 Pro 2TB",
+          mode: "retail",
+          platform: "avito_electronics_7",
+          feePct: 7,
+          taxPreset: "none",
+          taxPct: 0,
+          median: 82000,
+          buy: 61500,
+          ship: 1000,
+          repair: 0,
+          target: 8000,
+          minRoi: 18
+        },
+        steamdeck: {
+          model: "Steam Deck OLED (screen)",
+          mode: "repair",
+          platform: "avito_electronics_7",
+          feePct: 7,
+          taxPreset: "none",
+          taxPct: 0,
+          median: 53000,
+          buy: 26000,
+          ship: 0,
+          repair: 11000,
+          target: 8000,
+          minRoi: 18
+        },
+        mbp14: {
+          model: "MacBook Pro 14 M1 Pro",
+          mode: "donor",
+          platform: "avito_electronics_7",
+          feePct: 7,
+          taxPreset: "none",
+          taxPct: 0,
+          median: 81000,
+          buy: 18000,
+          ship: 0,
+          repair: 0,
+          target: 8000,
+          minRoi: 18
+        },
+        mba13: {
+          model: "MacBook Air 13 M2 8GB",
+          mode: "retail",
+          platform: "avito_electronics_7",
+          feePct: 7,
+          taxPreset: "none",
+          taxPct: 0,
+          median: 63000,
+          buy: 52000,
+          ship: 0,
+          repair: 0,
+          target: 8000,
+          minRoi: 18
+        }
+      };
+
+      // 140 verified Apple Model Numbers (iPhone: 58, MacBook: 20, iPad: 37, Watch: 25)
+      const APPLE_MODELS = [
+        // iPhone 16 series (14)
+        { code: "A3296", cat: "iPhone", model: "iPhone 16 Pro Max", year: "2024", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A3084", cat: "iPhone", model: "iPhone 16 Pro Max", year: "2024", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM), mmWave" },
+        { code: "A3295", cat: "iPhone", model: "iPhone 16 Pro Max", year: "2024", region: "CA / JP / UAE / MX / SA", spec: "nano-SIM + eSIM" },
+        { code: "A3297", cat: "iPhone", model: "iPhone 16 Pro Max", year: "2024", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A3293", cat: "iPhone", model: "iPhone 16 Pro", year: "2024", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A3083", cat: "iPhone", model: "iPhone 16 Pro", year: "2024", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM), mmWave" },
+        { code: "A3292", cat: "iPhone", model: "iPhone 16 Pro", year: "2024", region: "CA / JP / UAE / MX / SA", spec: "nano-SIM + eSIM" },
+        { code: "A3294", cat: "iPhone", model: "iPhone 16 Pro", year: "2024", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A3290", cat: "iPhone", model: "iPhone 16 Plus", year: "2024", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A3082", cat: "iPhone", model: "iPhone 16 Plus", year: "2024", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM)" },
+        { code: "A3291", cat: "iPhone", model: "iPhone 16 Plus", year: "2024", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A3287", cat: "iPhone", model: "iPhone 16", year: "2024", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A3081", cat: "iPhone", model: "iPhone 16", year: "2024", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM)" },
+        { code: "A3288", cat: "iPhone", model: "iPhone 16", year: "2024", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        // iPhone 15 series (14)
+        { code: "A3106", cat: "iPhone", model: "iPhone 15 Pro Max", year: "2023", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2849", cat: "iPhone", model: "iPhone 15 Pro Max", year: "2023", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM), mmWave" },
+        { code: "A3105", cat: "iPhone", model: "iPhone 15 Pro Max", year: "2023", region: "CA / JP / UAE / MX / SA", spec: "nano-SIM + eSIM" },
+        { code: "A3108", cat: "iPhone", model: "iPhone 15 Pro Max", year: "2023", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A3102", cat: "iPhone", model: "iPhone 15 Pro", year: "2023", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2848", cat: "iPhone", model: "iPhone 15 Pro", year: "2023", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM), mmWave" },
+        { code: "A3101", cat: "iPhone", model: "iPhone 15 Pro", year: "2023", region: "CA / JP / UAE / MX / SA", spec: "nano-SIM + eSIM" },
+        { code: "A3104", cat: "iPhone", model: "iPhone 15 Pro", year: "2023", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A3094", cat: "iPhone", model: "iPhone 15 Plus", year: "2023", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2847", cat: "iPhone", model: "iPhone 15 Plus", year: "2023", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM)" },
+        { code: "A3096", cat: "iPhone", model: "iPhone 15 Plus", year: "2023", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A3090", cat: "iPhone", model: "iPhone 15", year: "2023", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2846", cat: "iPhone", model: "iPhone 15", year: "2023", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM)" },
+        { code: "A3092", cat: "iPhone", model: "iPhone 15", year: "2023", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        // iPhone 14 series (12)
+        { code: "A2894", cat: "iPhone", model: "iPhone 14 Pro Max", year: "2022", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2651", cat: "iPhone", model: "iPhone 14 Pro Max", year: "2022", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM), mmWave" },
+        { code: "A2896", cat: "iPhone", model: "iPhone 14 Pro Max", year: "2022", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A2890", cat: "iPhone", model: "iPhone 14 Pro", year: "2022", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2650", cat: "iPhone", model: "iPhone 14 Pro", year: "2022", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM), mmWave" },
+        { code: "A2892", cat: "iPhone", model: "iPhone 14 Pro", year: "2022", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A2886", cat: "iPhone", model: "iPhone 14 Plus", year: "2022", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2632", cat: "iPhone", model: "iPhone 14 Plus", year: "2022", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM)" },
+        { code: "A2888", cat: "iPhone", model: "iPhone 14 Plus", year: "2022", region: "China mainland", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A2882", cat: "iPhone", model: "iPhone 14", year: "2022", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2649", cat: "iPhone", model: "iPhone 14", year: "2022", region: "US / Puerto Rico", spec: "eSIM only (без лотка SIM)" },
+        { code: "A2884", cat: "iPhone", model: "iPhone 14", year: "2022", region: "China mainland", spec: "2 физические nano-SIM, без eSIM" },
+        // iPhone 13 series (9)
+        { code: "A2643", cat: "iPhone", model: "iPhone 13 Pro Max", year: "2021", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2484", cat: "iPhone", model: "iPhone 13 Pro Max", year: "2021", region: "US", spec: "nano-SIM + eSIM, mmWave" },
+        { code: "A2644", cat: "iPhone", model: "iPhone 13 Pro Max", year: "2021", region: "China mainland", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A2638", cat: "iPhone", model: "iPhone 13 Pro", year: "2021", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2483", cat: "iPhone", model: "iPhone 13 Pro", year: "2021", region: "US", spec: "nano-SIM + eSIM, mmWave" },
+        { code: "A2639", cat: "iPhone", model: "iPhone 13 Pro", year: "2021", region: "China mainland", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A2633", cat: "iPhone", model: "iPhone 13", year: "2021", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2482", cat: "iPhone", model: "iPhone 13", year: "2021", region: "US", spec: "nano-SIM + eSIM, mmWave" },
+        { code: "A2634", cat: "iPhone", model: "iPhone 13", year: "2021", region: "China mainland", spec: "2 физические nano-SIM, без eSIM" },
+        // iPhone 12 series (9)
+        { code: "A2411", cat: "iPhone", model: "iPhone 12 Pro Max", year: "2020", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2342", cat: "iPhone", model: "iPhone 12 Pro Max", year: "2020", region: "US", spec: "nano-SIM + eSIM, mmWave" },
+        { code: "A2412", cat: "iPhone", model: "iPhone 12 Pro Max", year: "2020", region: "China mainland", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A2407", cat: "iPhone", model: "iPhone 12 Pro", year: "2020", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2341", cat: "iPhone", model: "iPhone 12 Pro", year: "2020", region: "US", spec: "nano-SIM + eSIM, mmWave" },
+        { code: "A2408", cat: "iPhone", model: "iPhone 12 Pro", year: "2020", region: "China / HK / Macao", spec: "2 физические nano-SIM, без eSIM" },
+        { code: "A2403", cat: "iPhone", model: "iPhone 12", year: "2020", region: "Global", spec: "nano-SIM + eSIM" },
+        { code: "A2172", cat: "iPhone", model: "iPhone 12", year: "2020", region: "US", spec: "nano-SIM + eSIM, mmWave" },
+        { code: "A2404", cat: "iPhone", model: "iPhone 12", year: "2020", region: "China mainland", spec: "2 физические nano-SIM, без eSIM" },
+        // MacBook Air / Pro M1 - M4 (20)
+        { code: "A2337", cat: "MacBook", model: "MacBook Air 13", year: "2020", region: "M1", spec: "13.3\" клиновидный корпус" },
+        { code: "A2681", cat: "MacBook", model: "MacBook Air 13", year: "2022", region: "M2", spec: "13.6\" Liquid Retina, MagSafe 3" },
+        { code: "A2941", cat: "MacBook", model: "MacBook Air 15", year: "2023", region: "M2", spec: "15.3\" Liquid Retina, MagSafe 3" },
+        { code: "A3113", cat: "MacBook", model: "MacBook Air 13", year: "2024", region: "M3", spec: "13.6\" Liquid Retina, Wi-Fi 6E" },
+        { code: "A3114", cat: "MacBook", model: "MacBook Air 15", year: "2024", region: "M3", spec: "15.3\" Liquid Retina, Wi-Fi 6E" },
+        { code: "A3240", cat: "MacBook", model: "MacBook Air 13", year: "2025", region: "M4", spec: "13.6\" Liquid Retina" },
+        { code: "A3241", cat: "MacBook", model: "MacBook Air 15", year: "2025", region: "M4", spec: "15.3\" Liquid Retina" },
+        { code: "A2338", cat: "MacBook", model: "MacBook Pro 13", year: "2020 / 2022", region: "M1 / M2", spec: "13.3\" Touch Bar (проверяйте чип в About This Mac)" },
+        { code: "A2442", cat: "MacBook", model: "MacBook Pro 14", year: "2021", region: "M1 Pro / M1 Max", spec: "14.2\" Liquid Retina XDR, HDMI + SD" },
+        { code: "A2485", cat: "MacBook", model: "MacBook Pro 16", year: "2021", region: "M1 Pro / M1 Max", spec: "16.2\" Liquid Retina XDR, HDMI + SD" },
+        { code: "A2779", cat: "MacBook", model: "MacBook Pro 14", year: "2023", region: "M2 Pro / M2 Max", spec: "14.2\" Liquid Retina XDR, HDMI 2.1" },
+        { code: "A2780", cat: "MacBook", model: "MacBook Pro 16", year: "2023", region: "M2 Pro / M2 Max", spec: "16.2\" Liquid Retina XDR, HDMI 2.1" },
+        { code: "A2918", cat: "MacBook", model: "MacBook Pro 14", year: "2023", region: "M3 (base)", spec: "14.2\" XDR, 2x Thunderbolt/USB 4" },
+        { code: "A2992", cat: "MacBook", model: "MacBook Pro 14", year: "2023", region: "M3 Pro / M3 Max", spec: "14.2\" XDR, 3x Thunderbolt 4" },
+        { code: "A2991", cat: "MacBook", model: "MacBook Pro 16", year: "2023", region: "M3 Pro / M3 Max", spec: "16.2\" XDR, 3x Thunderbolt 4" },
+        { code: "A3112", cat: "MacBook", model: "MacBook Pro 14", year: "2024", region: "M4 (base)", spec: "14.2\" XDR, 3x Thunderbolt 4" },
+        { code: "A3401", cat: "MacBook", model: "MacBook Pro 14", year: "2024", region: "M4 Pro", spec: "14.2\" XDR, 3x Thunderbolt 5" },
+        { code: "A3185", cat: "MacBook", model: "MacBook Pro 14", year: "2024", region: "M4 Max", spec: "14.2\" XDR, 3x Thunderbolt 5" },
+        { code: "A3403", cat: "MacBook", model: "MacBook Pro 16", year: "2024", region: "M4 Pro", spec: "16.2\" XDR, 3x Thunderbolt 5" },
+        { code: "A3186", cat: "MacBook", model: "MacBook Pro 16", year: "2024", region: "M4 Max", spec: "16.2\" XDR, 3x Thunderbolt 5" },
+        // iPad Pro / Air M1 - M4 (37)
+        { code: "A2925", cat: "iPad", model: "iPad Pro 13", year: "2024", region: "M4", spec: "Wi-Fi" },
+        { code: "A2926", cat: "iPad", model: "iPad Pro 13", year: "2024", region: "M4", spec: "Wi-Fi + Cellular" },
+        { code: "A3007", cat: "iPad", model: "iPad Pro 13", year: "2024", region: "M4", spec: "Cellular China" },
+        { code: "A2836", cat: "iPad", model: "iPad Pro 11", year: "2024", region: "M4", spec: "Wi-Fi" },
+        { code: "A2837", cat: "iPad", model: "iPad Pro 11", year: "2024", region: "M4", spec: "Wi-Fi + Cellular" },
+        { code: "A3006", cat: "iPad", model: "iPad Pro 11", year: "2024", region: "M4", spec: "Cellular China" },
+        { code: "A2436", cat: "iPad", model: "iPad Pro 12.9 (6th gen)", year: "2022", region: "M2", spec: "Wi-Fi" },
+        { code: "A2764", cat: "iPad", model: "iPad Pro 12.9 (6th gen)", year: "2022", region: "M2", spec: "Cellular Global" },
+        { code: "A2437", cat: "iPad", model: "iPad Pro 12.9 (6th gen)", year: "2022", region: "M2", spec: "Cellular mmWave" },
+        { code: "A2766", cat: "iPad", model: "iPad Pro 12.9 (6th gen)", year: "2022", region: "M2", spec: "Cellular China" },
+        { code: "A2759", cat: "iPad", model: "iPad Pro 11 (4th gen)", year: "2022", region: "M2", spec: "Wi-Fi" },
+        { code: "A2435", cat: "iPad", model: "iPad Pro 11 (4th gen)", year: "2022", region: "M2", spec: "Cellular Global" },
+        { code: "A2761", cat: "iPad", model: "iPad Pro 11 (4th gen)", year: "2022", region: "M2", spec: "Cellular mmWave" },
+        { code: "A2762", cat: "iPad", model: "iPad Pro 11 (4th gen)", year: "2022", region: "M2", spec: "Cellular China" },
+        { code: "A2378", cat: "iPad", model: "iPad Pro 12.9 (5th gen)", year: "2021", region: "M1", spec: "Wi-Fi" },
+        { code: "A2461", cat: "iPad", model: "iPad Pro 12.9 (5th gen)", year: "2021", region: "M1", spec: "Cellular Global" },
+        { code: "A2379", cat: "iPad", model: "iPad Pro 12.9 (5th gen)", year: "2021", region: "M1", spec: "Cellular mmWave" },
+        { code: "A2462", cat: "iPad", model: "iPad Pro 12.9 (5th gen)", year: "2021", region: "M1", spec: "Cellular China" },
+        { code: "A2377", cat: "iPad", model: "iPad Pro 11 (3rd gen)", year: "2021", region: "M1", spec: "Wi-Fi" },
+        { code: "A2459", cat: "iPad", model: "iPad Pro 11 (3rd gen)", year: "2021", region: "M1", spec: "Cellular Global" },
+        { code: "A2301", cat: "iPad", model: "iPad Pro 11 (3rd gen)", year: "2021", region: "M1", spec: "Cellular mmWave" },
+        { code: "A2460", cat: "iPad", model: "iPad Pro 11 (3rd gen)", year: "2021", region: "M1", spec: "Cellular China" },
+        { code: "A3266", cat: "iPad", model: "iPad Air 11", year: "2025", region: "M3", spec: "Wi-Fi" },
+        { code: "A3267", cat: "iPad", model: "iPad Air 11", year: "2025", region: "M3", spec: "Wi-Fi + Cellular" },
+        { code: "A3270", cat: "iPad", model: "iPad Air 11", year: "2025", region: "M3", spec: "Cellular China" },
+        { code: "A3268", cat: "iPad", model: "iPad Air 13", year: "2025", region: "M3", spec: "Wi-Fi" },
+        { code: "A3269", cat: "iPad", model: "iPad Air 13", year: "2025", region: "M3", spec: "Wi-Fi + Cellular" },
+        { code: "A3271", cat: "iPad", model: "iPad Air 13", year: "2025", region: "M3", spec: "Cellular China" },
+        { code: "A2902", cat: "iPad", model: "iPad Air 11", year: "2024", region: "M2", spec: "Wi-Fi" },
+        { code: "A2903", cat: "iPad", model: "iPad Air 11", year: "2024", region: "M2", spec: "Wi-Fi + Cellular" },
+        { code: "A2904", cat: "iPad", model: "iPad Air 11", year: "2024", region: "M2", spec: "Cellular China" },
+        { code: "A2898", cat: "iPad", model: "iPad Air 13", year: "2024", region: "M2", spec: "Wi-Fi" },
+        { code: "A2899", cat: "iPad", model: "iPad Air 13", year: "2024", region: "M2", spec: "Wi-Fi + Cellular" },
+        { code: "A2900", cat: "iPad", model: "iPad Air 13", year: "2024", region: "M2", spec: "Cellular China" },
+        { code: "A2588", cat: "iPad", model: "iPad Air (5th gen)", year: "2022", region: "M1", spec: "Wi-Fi" },
+        { code: "A2589", cat: "iPad", model: "iPad Air (5th gen)", year: "2022", region: "M1", spec: "Wi-Fi + Cellular" },
+        { code: "A2591", cat: "iPad", model: "iPad Air (5th gen)", year: "2022", region: "M1", spec: "Cellular China" },
+        // Apple Watch Ultra, Series 8 - 10, SE 2 (25)
+        { code: "A2986", cat: "Watch", model: "Apple Watch Ultra 2", year: "2023 / 2024", region: "Global", spec: "49mm GPS + Cellular" },
+        { code: "A2987", cat: "Watch", model: "Apple Watch Ultra 2", year: "2023 / 2024", region: "China", spec: "49mm GPS + Cellular" },
+        { code: "A2622", cat: "Watch", model: "Apple Watch Ultra (1st gen)", year: "2022", region: "NA", spec: "49mm GPS + Cellular" },
+        { code: "A2684", cat: "Watch", model: "Apple Watch Ultra (1st gen)", year: "2022", region: "Global", spec: "49mm GPS + Cellular" },
+        { code: "A2859", cat: "Watch", model: "Apple Watch Ultra (1st gen)", year: "2022", region: "China", spec: "49mm GPS + Cellular" },
+        { code: "A2997", cat: "Watch", model: "Apple Watch Series 10", year: "2024", region: "Global", spec: "42mm GPS" },
+        { code: "A2998", cat: "Watch", model: "Apple Watch Series 10", year: "2024", region: "Global", spec: "46mm GPS" },
+        { code: "A3001", cat: "Watch", model: "Apple Watch Series 10 Cellular", year: "2024", region: "Global", spec: "42mm GPS + Cellular" },
+        { code: "A3002", cat: "Watch", model: "Apple Watch Series 10 Cellular", year: "2024", region: "China", spec: "42mm GPS + Cellular" },
+        { code: "A3003", cat: "Watch", model: "Apple Watch Series 10 Cellular", year: "2024", region: "Global", spec: "46mm GPS + Cellular" },
+        { code: "A3206", cat: "Watch", model: "Apple Watch Series 10 Cellular", year: "2024", region: "China", spec: "46mm GPS + Cellular" },
+        { code: "A2978", cat: "Watch", model: "Apple Watch Series 9", year: "2023", region: "Global", spec: "41mm GPS" },
+        { code: "A2980", cat: "Watch", model: "Apple Watch Series 9", year: "2023", region: "Global", spec: "45mm GPS" },
+        { code: "A2982", cat: "Watch", model: "Apple Watch Series 9 Cellular", year: "2023", region: "Global", spec: "41mm GPS + Cellular" },
+        { code: "A2983", cat: "Watch", model: "Apple Watch Series 9 Cellular", year: "2023", region: "China", spec: "41mm GPS + Cellular" },
+        { code: "A2984", cat: "Watch", model: "Apple Watch Series 9 Cellular", year: "2023", region: "Global", spec: "45mm GPS + Cellular" },
+        { code: "A2985", cat: "Watch", model: "Apple Watch Series 9 Cellular", year: "2023", region: "China", spec: "45mm GPS + Cellular" },
+        { code: "A2770", cat: "Watch", model: "Apple Watch Series 8", year: "2022", region: "Global", spec: "41mm GPS" },
+        { code: "A2771", cat: "Watch", model: "Apple Watch Series 8", year: "2022", region: "Global", spec: "45mm GPS" },
+        { code: "A2772", cat: "Watch", model: "Apple Watch Series 8 Cellular", year: "2022", region: "NA", spec: "41mm GPS + Cellular" },
+        { code: "A2773", cat: "Watch", model: "Apple Watch Series 8 Cellular", year: "2022", region: "Global", spec: "41mm GPS + Cellular" },
+        { code: "A2774", cat: "Watch", model: "Apple Watch Series 8 Cellular", year: "2022", region: "NA", spec: "45mm GPS + Cellular" },
+        { code: "A2775", cat: "Watch", model: "Apple Watch Series 8 Cellular", year: "2022", region: "Global", spec: "45mm GPS + Cellular" },
+        { code: "A2722", cat: "Watch", model: "Apple Watch SE (2nd gen)", year: "2022", region: "Global", spec: "40mm GPS" },
+        { code: "A2723", cat: "Watch", model: "Apple Watch SE (2nd gen)", year: "2022", region: "Global", spec: "44mm GPS" }
+      ];
+
+      // Matches Python 3 round() (round half to even)
+      function roundHalfEven(value) {
+        if (!Number.isFinite(value)) return 0;
+        const sign = value < 0 ? -1 : 1;
+        const abs = Math.abs(value);
+        const floor = Math.floor(abs);
+        const diff = abs - floor;
+        if (Math.abs(diff - 0.5) < 1e-12) {
+          const rounded = floor % 2 === 0 ? floor : floor + 1;
+          return rounded === 0 ? 0 : sign * rounded;
+        }
+        const rounded = Math.round(abs);
+        return rounded === 0 ? 0 : sign * rounded;
+      }
+
+      function roundHalfEven1(value) {
+        const res = roundHalfEven(value * 10) / 10;
+        return Object.is(res, -0) ? 0 : res;
+      }
+
+      function fmtRub(n) {
+        const sign = n < 0 ? "-" : "";
+        const digits = String(Math.abs(Math.trunc(n))).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+        return sign + digits + " RUB";
+      }
+
+      function fmtSignedRub(n) {
+        if (n > 0) return "+" + fmtRub(n);
+        return fmtRub(n);
+      }
+
+      function fmtDeductionRub(n) {
+        if (n <= 0) return "0 RUB";
+        return "-" + fmtRub(n);
+      }
+
+      function fmtPct(rate) {
+        const pct = roundHalfEven(rate * 10000) / 100;
+        return pct.toFixed(2).replace(/\.?0+$/, "") + "%";
+      }
+
+      function parseNum(raw) {
+        if (raw === null || raw === undefined) return NaN;
+        const cleaned = String(raw).trim().replace(/\s+/g, "").replace(",", ".");
+        if (cleaned === "") return NaN;
+        return Number(cleaned);
+      }
+
+      function evaluateDeal(input) {
+        if (!Number.isFinite(input.median) || input.median <= 0) return null;
+        if (!Number.isFinite(input.buy) || input.buy <= 0) return null;
+
+        const median = Math.trunc(input.median);
+        const buy = Math.trunc(input.buy);
+        const ship = Math.max(0, Math.trunc(Number.isFinite(input.ship) ? input.ship : 0));
+        const repair = Math.max(0, Math.trunc(Number.isFinite(input.repair) ? input.repair : 0));
+        const target = Math.max(0, Math.trunc(Number.isFinite(input.target) ? input.target : 8000));
+        const minRoi = Math.max(0, Number.isFinite(input.minRoi) ? input.minRoi : 18.0);
+        const donorRec = Math.min(1, Math.max(0.01, input.donorRecoveryShare));
+        const donorCap = Math.min(1, Math.max(0.01, input.donorMaxBuyShare));
+
+        const resolvedFeeRate = Math.min(0.5, Math.max(0, Number.isFinite(input.feeRate) ? input.feeRate : 0));
+        const resolvedTaxRate = Math.min(0.5, Math.max(0, Number.isFinite(input.taxRate) ? input.taxRate : 0));
+
+        let taxBase = TAX_PRESETS[input.taxPreset].base;
+        if (resolvedTaxRate === 0) {
+          taxBase = "none";
+        } else if (input.taxPreset === "usn_15_profit") {
+          taxBase = "profit";
+        } else {
+          taxBase = "revenue";
+        }
+
+        let grossRevenue = median;
+        let appliedFeeRate = resolvedFeeRate;
+        let platformFee = 0;
+
+        if (input.mode === "donor") {
+          grossRevenue = roundHalfEven(median * donorRec);
+          appliedFeeRate = 0.0;
+          platformFee = 0;
+        } else {
+          grossRevenue = median;
+          appliedFeeRate = resolvedFeeRate;
+          platformFee = roundHalfEven(grossRevenue * appliedFeeRate);
+        }
+
+        const preTaxProfit = grossRevenue - platformFee - ship - repair - buy;
+
+        let taxRub = 0;
+        let netProfit = preTaxProfit;
+        if (taxBase === "revenue") {
+          taxRub = roundHalfEven(grossRevenue * resolvedTaxRate);
+          netProfit = preTaxProfit - taxRub;
+        } else if (taxBase === "profit") {
+          taxRub = preTaxProfit > 0 ? roundHalfEven(preTaxProfit * resolvedTaxRate) : 0;
+          netProfit = preTaxProfit - taxRub;
+        }
+
+        let maxBuyRaw = 0;
+        if (taxBase === "profit" && resolvedTaxRate > 0) {
+          const requiredPreTax = Math.ceil(target / (1.0 - resolvedTaxRate));
+          maxBuyRaw = grossRevenue - platformFee - ship - repair - requiredPreTax;
+        } else if (taxBase === "revenue") {
+          maxBuyRaw = grossRevenue - platformFee - taxRub - ship - repair - target;
+        } else {
+          maxBuyRaw = grossRevenue - platformFee - ship - repair - target;
+        }
+
+        if (input.mode === "donor") {
+          maxBuyRaw = Math.min(roundHalfEven(median * donorCap), maxBuyRaw);
+        }
+
+        const maxBuy = Math.max(0, maxBuyRaw);
+        const totalInvested = buy + ship + repair;
+        const roiPct = totalInvested > 0 ? roundHalfEven1((netProfit / totalInvested) * 100.0) : 0.0;
+
+        let verdict = "SKIP";
+        if (netProfit >= target && roiPct >= minRoi) {
+          verdict = "BUY";
+        } else if (netProfit > 0) {
+          verdict = "NEGOTIATE";
+        }
+
+        return {
+          model: input.model.trim() || "Без названия",
+          mode: input.mode,
+          platform: input.platform,
+          grossRevenue,
+          appliedFeeRate,
+          platformFee,
+          taxPreset: input.taxPreset,
+          taxBase,
+          taxRate: resolvedTaxRate,
+          taxRub,
+          ship,
+          repair,
+          buy,
+          totalInvested,
+          netProfit,
+          roiPct,
+          maxBuy,
+          target,
+          minRoi,
+          verdict
+        };
+      }
+
+      // DOM refs
+      const els = {
+        tabMargin: document.getElementById("tab-margin"),
+        tabCodes: document.getElementById("tab-codes"),
+        panelMargin: document.getElementById("panel-margin"),
+        panelCodes: document.getElementById("panel-codes"),
+        mobileStickyBar: document.getElementById("mobileStickyBar"),
+        msbVerdict: document.getElementById("msbVerdict"),
+        msbNet: document.getElementById("msbNet"),
+        msbRoi: document.getElementById("msbRoi"),
+        msbMaxBuy: document.getElementById("msbMaxBuy"),
+        presetButtons: Array.from(document.querySelectorAll(".preset-btn")),
+        modeButtons: Array.from(document.querySelectorAll(".seg-btn")),
+        shipButtons: Array.from(document.querySelectorAll(".quick-ship-btn")),
+        inputModel: document.getElementById("inputModel"),
+        inputMedian: document.getElementById("inputMedian"),
+        inputBuy: document.getElementById("inputBuy"),
+        selectPlatform: document.getElementById("selectPlatform"),
+        inputFeePct: document.getElementById("inputFeePct"),
+        feeHint: document.getElementById("feeHint"),
+        selectTax: document.getElementById("selectTax"),
+        inputTaxPct: document.getElementById("inputTaxPct"),
+        taxHint: document.getElementById("taxHint"),
+        inputShip: document.getElementById("inputShip"),
+        inputRepair: document.getElementById("inputRepair"),
+        donorBlock: document.getElementById("donorBlock"),
+        inputDonorRecovery: document.getElementById("inputDonorRecovery"),
+        inputDonorCap: document.getElementById("inputDonorCap"),
+        inputTarget: document.getElementById("inputTarget"),
+        inputMinRoi: document.getElementById("inputMinRoi"),
+        summaryModeTag: document.getElementById("summaryModeTag"),
+        emptyState: document.getElementById("emptyState"),
+        ledgerBlock: document.getElementById("ledgerBlock"),
+        outVerdict: document.getElementById("outVerdict"),
+        outRoi: document.getElementById("outRoi"),
+        outNet: document.getElementById("outNet"),
+        outMaxBuy: document.getElementById("outMaxBuy"),
+        outBuyGap: document.getElementById("outBuyGap"),
+        outInvested: document.getElementById("outInvested"),
+        labelGross: document.getElementById("labelGross"),
+        outGross: document.getElementById("outGross"),
+        labelFee: document.getElementById("labelFee"),
+        outFee: document.getElementById("outFee"),
+        labelTax: document.getElementById("labelTax"),
+        outTax: document.getElementById("outTax"),
+        outShip: document.getElementById("outShip"),
+        outRepair: document.getElementById("outRepair"),
+        outBuy: document.getElementById("outBuy"),
+        btnCopySummary: document.getElementById("btnCopySummary"),
+        btnCopyLink: document.getElementById("btnCopyLink"),
+        actionFeedback: document.getElementById("actionFeedback"),
+        inputCodeSearch: document.getElementById("inputCodeSearch"),
+        btnClearSearch: document.getElementById("btnClearSearch"),
+        catButtons: Array.from(document.querySelectorAll(".cat-btn")),
+        decoderCount: document.getElementById("decoderCount"),
+        decoderTable: document.getElementById("decoderTable"),
+        decoderBody: document.getElementById("decoderBody"),
+        decoderEmpty: document.getElementById("decoderEmpty")
+      };
+
+      const state = {
+        activeTab: "margin",
+        mode: "retail",
+        activePreset: "iphone16pm",
+        activeCat: "all",
+        lastResult: null,
+        feedbackTimer: null
+      };
+
+      function showFeedback(text) {
+        if (state.feedbackTimer) clearTimeout(state.feedbackTimer);
+        els.actionFeedback.textContent = text;
+        state.feedbackTimer = setTimeout(function () {
+          els.actionFeedback.textContent = "";
+        }, 2400);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(
+            function () { showFeedback(successMsg); },
+            function () { fallbackCopy(text, successMsg); }
+          );
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showFeedback(successMsg);
+        } catch (err) {
+          showFeedback("Скопируйте вручную из адресной строки");
+        }
+        document.body.removeChild(ta);
+      }
+
+      function setActiveTab(tab) {
+        state.activeTab = tab === "codes" ? "codes" : "margin";
+        const isMargin = state.activeTab === "margin";
+        els.tabMargin.setAttribute("aria-selected", String(isMargin));
+        els.tabCodes.setAttribute("aria-selected", String(!isMargin));
+        els.panelMargin.classList.toggle("panel-hidden", !isMargin);
+        els.panelCodes.classList.toggle("panel-hidden", isMargin);
+        els.mobileStickyBar.classList.toggle("panel-hidden", !isMargin);
+      }
+
+      function setMode(mode) {
+        if (!VALID_MODES.has(mode)) return;
+        state.mode = mode;
+        els.modeButtons.forEach(function (btn) {
+          btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
+        });
+        const isDonor = mode === "donor";
+        els.donorBlock.hidden = !isDonor;
+        els.inputFeePct.disabled = isDonor;
+        els.feeHint.textContent = isDonor
+          ? "В режиме донора комиссия площадки 0%"
+          : "Диапазон 0..50%";
+        recalculate();
+      }
+
+      function setActivePresetButton(presetId) {
+        state.activePreset = presetId;
+        els.presetButtons.forEach(function (btn) {
+          btn.setAttribute("aria-pressed", String(btn.dataset.preset === presetId));
+        });
+      }
+
+      function applyPreset(presetId) {
+        const p = PRESETS[presetId];
+        if (!p) return;
+        setActivePresetButton(presetId);
+        els.inputModel.value = p.model;
+        els.selectPlatform.value = p.platform;
+        els.inputFeePct.value = String(p.feePct);
+        els.selectTax.value = p.taxPreset;
+        els.inputTaxPct.value = String(p.taxPct);
+        els.inputMedian.value = String(p.median);
+        els.inputBuy.value = String(p.buy);
+        els.inputShip.value = String(p.ship);
+        els.inputRepair.value = String(p.repair);
+        els.inputTarget.value = String(p.target);
+        els.inputMinRoi.value = String(p.minRoi);
+        els.inputDonorRecovery.value = "35";
+        els.inputDonorCap.value = "25";
+        updateTaxHint();
+        setMode(p.mode);
+      }
+
+      function updateTaxHint() {
+        const preset = els.selectTax.value;
+        const pct = parseNum(els.inputTaxPct.value);
+        if (!Number.isFinite(pct) || pct <= 0) {
+          els.taxHint.textContent = "Без вычета налога";
+        } else if (preset === "usn_15_profit") {
+          els.taxHint.textContent = "Считается от прибыли до налога (0 при убытке)";
+        } else {
+          els.taxHint.textContent = "Считается от валовой выручки";
+        }
+      }
+
+      function readFormState() {
+        const feePct = parseNum(els.inputFeePct.value);
+        const taxPct = parseNum(els.inputTaxPct.value);
+        const donorRecPct = parseNum(els.inputDonorRecovery.value);
+        const donorCapPct = parseNum(els.inputDonorCap.value);
+        return {
+          model: els.inputModel.value,
+          mode: state.mode,
+          platform: els.selectPlatform.value,
+          feeRate: Number.isFinite(feePct) ? feePct / 100 : 0,
+          taxPreset: els.selectTax.value,
+          taxRate: Number.isFinite(taxPct) ? taxPct / 100 : 0,
+          median: parseNum(els.inputMedian.value),
+          buy: parseNum(els.inputBuy.value),
+          ship: parseNum(els.inputShip.value),
+          repair: parseNum(els.inputRepair.value),
+          target: parseNum(els.inputTarget.value),
+          minRoi: parseNum(els.inputMinRoi.value),
+          donorRecoveryShare: Number.isFinite(donorRecPct) ? donorRecPct / 100 : 0.35,
+          donorMaxBuyShare: Number.isFinite(donorCapPct) ? donorCapPct / 100 : 0.25
+        };
+      }
+
+      function recalculate() {
+        const form = readFormState();
+        const res = evaluateDeal(form);
+        state.lastResult = res;
+        els.summaryModeTag.textContent = form.mode;
+
+        if (!res) {
+          els.emptyState.hidden = false;
+          els.ledgerBlock.hidden = true;
+          els.msbVerdict.textContent = "ВВОД";
+          els.msbVerdict.removeAttribute("data-verdict");
+          els.msbNet.textContent = "Укажите цены";
+          els.msbNet.removeAttribute("data-verdict");
+          els.msbRoi.textContent = "ROI -";
+          els.msbMaxBuy.textContent = "Max -";
+          return;
+        }
+
+        els.emptyState.hidden = true;
+        els.ledgerBlock.hidden = false;
+
+        els.outVerdict.textContent = res.verdict;
+        els.outVerdict.dataset.verdict = res.verdict;
+        els.outRoi.textContent = "ROI " + res.roiPct.toFixed(1) + "%";
+        els.outNet.textContent = fmtSignedRub(res.netProfit);
+        els.outNet.dataset.verdict = res.verdict;
+        els.outMaxBuy.textContent = fmtRub(res.maxBuy);
+
+        const gap = res.maxBuy - res.buy;
+        if (gap >= 0) {
+          els.outBuyGap.textContent = "Запас к потолку: +" + fmtRub(gap);
+        } else {
+          els.outBuyGap.textContent = "Нужен торг: " + fmtRub(gap);
+        }
+
+        els.outInvested.textContent = fmtRub(res.totalInvested);
+        els.labelGross.textContent = res.mode === "donor"
+          ? "Выручка узлов (" + fmtPct(form.donorRecoveryShare) + ")"
+          : "Валовая выручка";
+        els.outGross.textContent = fmtRub(res.grossRevenue);
+        els.labelFee.textContent = "Комиссия (" + fmtPct(res.appliedFeeRate) + ")";
+        els.outFee.textContent = fmtDeductionRub(res.platformFee);
+
+        const taxSuffix = res.taxBase === "profit" && res.taxRate > 0 ? " с прибыли" : "";
+        els.labelTax.textContent = "Налог (" + fmtPct(res.taxRate) + taxSuffix + ")";
+        els.outTax.textContent = fmtDeductionRub(res.taxRub);
+        els.outShip.textContent = fmtDeductionRub(res.ship);
+        els.outRepair.textContent = fmtDeductionRub(res.repair);
+        els.outBuy.textContent = fmtDeductionRub(res.buy);
+
+        // Mobile sticky readout
+        els.msbVerdict.textContent = res.verdict;
+        els.msbVerdict.dataset.verdict = res.verdict;
+        els.msbNet.textContent = fmtSignedRub(res.netProfit);
+        els.msbNet.dataset.verdict = res.verdict;
+        els.msbRoi.textContent = "ROI " + res.roiPct.toFixed(1) + "%";
+        els.msbMaxBuy.textContent = "Max " + String(res.maxBuy).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      }
+
+      function buildSummaryText(res) {
+        const platLabel = PLATFORMS[res.platform] ? PLATFORMS[res.platform].label : res.platform;
+        const taxSuffix = res.taxBase === "profit" && res.taxRate > 0 ? " с прибыли" : "";
+        const lines = [
+          res.model + " (" + res.mode + ", " + platLabel + ")",
+          "Медиана: " + fmtRub(Math.trunc(parseNum(els.inputMedian.value))) + " | Выкуп: " + fmtRub(res.buy),
+          "Комиссия (" + fmtPct(res.appliedFeeRate) + "): " + fmtDeductionRub(res.platformFee) +
+            " | Налог (" + fmtPct(res.taxRate) + taxSuffix + "): " + fmtDeductionRub(res.taxRub) +
+            " | Доставка: " + fmtDeductionRub(res.ship) +
+            " | Ремонт: " + fmtDeductionRub(res.repair),
+          "Чистая прибыль: " + fmtSignedRub(res.netProfit) +
+            " | ROI: " + res.roiPct.toFixed(1) + "%" +
+            " | Потолок выкупа: " + fmtRub(res.maxBuy),
+          "Вердикт: " + res.verdict
+        ];
+        return lines.join("\n");
+      }
+
+      function buildShareUrl() {
+        const params = new URLSearchParams();
+        params.set("model", els.inputModel.value.trim());
+        params.set("mode", state.mode);
+        params.set("platform", els.selectPlatform.value);
+        params.set("fee", els.inputFeePct.value.trim());
+        params.set("tax", els.selectTax.value);
+        params.set("taxRate", els.inputTaxPct.value.trim());
+        params.set("median", els.inputMedian.value.trim());
+        params.set("buy", els.inputBuy.value.trim());
+        params.set("ship", els.inputShip.value.trim());
+        params.set("repair", els.inputRepair.value.trim());
+        params.set("target", els.inputTarget.value.trim());
+        params.set("minRoi", els.inputMinRoi.value.trim());
+        if (state.mode === "donor") {
+          params.set("donorRec", els.inputDonorRecovery.value.trim());
+          params.set("donorCap", els.inputDonorCap.value.trim());
+        }
+        params.set("tab", state.activeTab);
+        const url = new URL(window.location.href);
+        url.search = params.toString();
+        return url;
+      }
+
+      function hydrateFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        if (Array.from(params.keys()).length === 0) return false;
+
+        let touched = false;
+        const model = params.get("model");
+        if (model !== null && model.trim().length > 0) {
+          els.inputModel.value = model.slice(0, 120);
+          touched = true;
+        }
+
+        const platform = params.get("platform");
+        if (platform && Object.prototype.hasOwnProperty.call(PLATFORMS, platform)) {
+          els.selectPlatform.value = platform;
+          const defRate = PLATFORMS[platform].rate;
+          if (defRate !== null) {
+            els.inputFeePct.value = String(roundHalfEven(defRate * 10000) / 100);
+          }
+          touched = true;
+        }
+
+        const fee = parseNum(params.get("fee"));
+        if (Number.isFinite(fee) && fee >= 0 && fee <= 50) {
+          els.inputFeePct.value = String(fee);
+          touched = true;
+        }
+
+        const tax = params.get("tax");
+        if (tax && Object.prototype.hasOwnProperty.call(TAX_PRESETS, tax)) {
+          els.selectTax.value = tax;
+          els.inputTaxPct.value = String(roundHalfEven(TAX_PRESETS[tax].rate * 10000) / 100);
+          touched = true;
+        }
+
+        const taxRate = parseNum(params.get("taxRate"));
+        if (Number.isFinite(taxRate) && taxRate >= 0 && taxRate <= 50) {
+          els.inputTaxPct.value = String(taxRate);
+          touched = true;
+        }
+
+        const numericBindings = [
+          ["median", els.inputMedian, 0, 50000000],
+          ["buy", els.inputBuy, 0, 50000000],
+          ["ship", els.inputShip, 0, 5000000],
+          ["repair", els.inputRepair, 0, 10000000],
+          ["target", els.inputTarget, 0, 10000000],
+          ["minRoi", els.inputMinRoi, 0, 500],
+          ["donorRec", els.inputDonorRecovery, 1, 100],
+          ["donorCap", els.inputDonorCap, 1, 100]
+        ];
+
+        numericBindings.forEach(function (entry) {
+          const val = parseNum(params.get(entry[0]));
+          if (Number.isFinite(val) && val >= entry[2] && val <= entry[3]) {
+            entry[1].value = String(val);
+            touched = true;
+          }
+        });
+
+        const mode = params.get("mode");
+        if (mode && VALID_MODES.has(mode)) {
+          setMode(mode);
+          touched = true;
+        }
+
+        if (touched) {
+          setActivePresetButton("");
+          updateTaxHint();
+        }
+
+        const tab = params.get("tab");
+        if (tab === "codes") {
+          setActiveTab("codes");
+        }
+        return touched;
+      }
+
+      // Apple A-code Decoder rendering via safe DOM nodes and textContent
+      function renderDecoder() {
+        const rawQuery = els.inputCodeSearch.value.trim().toUpperCase();
+        const digitsOnly = /^\d{4}$/.test(rawQuery);
+        const queryTokens = rawQuery.split(/\s+/).filter(Boolean);
+
+        const matches = APPLE_MODELS.filter(function (item) {
+          if (state.activeCat !== "all" && item.cat !== state.activeCat) return false;
+          if (queryTokens.length === 0) return true;
+          if (digitsOnly) {
+            return item.code === "A" + rawQuery;
+          }
+          const haystack = (
+            item.code + " " +
+            item.code.slice(1) + " " +
+            item.cat + " " +
+            item.model + " " +
+            item.year + " " +
+            item.region + " " +
+            item.spec
+          ).toUpperCase();
+          return queryTokens.every(function (tok) {
+            if (tok === "DUAL" && haystack.includes("2 ФИЗИЧЕСКИЕ")) return true;
+            return haystack.includes(tok);
+          });
+        });
+
+        els.decoderCount.textContent = "Показано " + matches.length + " из " + APPLE_MODELS.length;
+        els.decoderBody.textContent = "";
+
+        if (matches.length === 0) {
+          els.decoderTable.hidden = true;
+          els.decoderEmpty.hidden = false;
+          return;
+        }
+
+        els.decoderTable.hidden = false;
+        els.decoderEmpty.hidden = true;
+
+        const frag = document.createDocumentFragment();
+        matches.forEach(function (item) {
+          const tr = document.createElement("tr");
+
+          const tdCode = document.createElement("td");
+          tdCode.className = "code-cell";
+          tdCode.textContent = item.code;
+
+          const tdModel = document.createElement("td");
+          tdModel.className = "model-cell";
+          tdModel.textContent = item.model;
+
+          const tdYear = document.createElement("td");
+          tdYear.className = "year-cell";
+          tdYear.textContent = item.year;
+
+          const tdRegion = document.createElement("td");
+          tdRegion.className = "meta-cell";
+          tdRegion.textContent = item.region;
+
+          const tdSpec = document.createElement("td");
+          tdSpec.className = "meta-cell";
+          tdSpec.textContent = item.spec;
+
+          const tdAct = document.createElement("td");
+          tdAct.className = "action-cell";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "use-model-btn";
+          btn.textContent = "В расчет";
+          btn.addEventListener("click", function () {
+            const labelParts = item.cat === "MacBook" || item.cat === "iPad"
+              ? item.model + " " + item.region + " (" + item.code + ")"
+              : item.model + " (" + item.code + ")";
+            els.inputModel.value = labelParts;
+            els.selectPlatform.value = "avito_electronics_7";
+            els.inputFeePct.value = "7";
+            setActivePresetButton("");
+            setMode("retail");
+            setActiveTab("margin");
+            recalculate();
+            els.inputMedian.focus();
+            els.inputMedian.select();
+          });
+          tdAct.appendChild(btn);
+
+          tr.appendChild(tdCode);
+          tr.appendChild(tdModel);
+          tr.appendChild(tdYear);
+          tr.appendChild(tdRegion);
+          tr.appendChild(tdSpec);
+          tr.appendChild(tdAct);
+          frag.appendChild(tr);
+        });
+
+        els.decoderBody.appendChild(frag);
+      }
+
+      // Event bindings
+      els.tabMargin.addEventListener("click", function () { setActiveTab("margin"); });
+      els.tabCodes.addEventListener("click", function () {
+        setActiveTab("codes");
+        els.inputCodeSearch.focus();
+      });
+
+      els.presetButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          applyPreset(btn.dataset.preset);
+        });
+      });
+
+      els.modeButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setActivePresetButton("");
+          setMode(btn.dataset.mode);
+        });
+      });
+
+      els.shipButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          els.inputShip.value = btn.dataset.ship;
+          setActivePresetButton("");
+          recalculate();
+        });
+      });
+
+      els.selectPlatform.addEventListener("change", function () {
+        const entry = PLATFORMS[els.selectPlatform.value];
+        if (entry && entry.rate !== null) {
+          els.inputFeePct.value = String(roundHalfEven(entry.rate * 10000) / 100);
+        }
+        setActivePresetButton("");
+        recalculate();
+      });
+
+      els.selectTax.addEventListener("change", function () {
+        const entry = TAX_PRESETS[els.selectTax.value];
+        if (entry) {
+          els.inputTaxPct.value = String(roundHalfEven(entry.rate * 10000) / 100);
+        }
+        updateTaxHint();
+        setActivePresetButton("");
+        recalculate();
+      });
+
+      els.inputTaxPct.addEventListener("input", function () {
+        updateTaxHint();
+        setActivePresetButton("");
+        recalculate();
+      });
+
+      [
+        els.inputModel,
+        els.inputMedian,
+        els.inputBuy,
+        els.inputFeePct,
+        els.inputShip,
+        els.inputRepair,
+        els.inputDonorRecovery,
+        els.inputDonorCap,
+        els.inputTarget,
+        els.inputMinRoi
+      ].forEach(function (el) {
+        el.addEventListener("input", function () {
+          setActivePresetButton("");
+          recalculate();
+        });
+      });
+
+      els.btnCopySummary.addEventListener("click", function () {
+        if (!state.lastResult) return;
+        copyText(buildSummaryText(state.lastResult), "Расчет скопирован в буфер");
+      });
+
+      els.btnCopyLink.addEventListener("click", function () {
+        const url = buildShareUrl();
+        try {
+          window.history.replaceState(null, "", url.pathname + url.search);
+        } catch (err) {
+          // Ignore replaceState restriction on opaque file:// origins
+        }
+        copyText(url.toString(), "Ссылка на расчет скопирована");
+      });
+
+      els.inputCodeSearch.addEventListener("input", renderDecoder);
+      els.btnClearSearch.addEventListener("click", function () {
+        els.inputCodeSearch.value = "";
+        state.activeCat = "all";
+        els.catButtons.forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.dataset.cat === "all"));
+        });
+        renderDecoder();
+        els.inputCodeSearch.focus();
+      });
+
+      els.catButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.activeCat = btn.dataset.cat;
+          els.catButtons.forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          renderDecoder();
+        });
+      });
+
+      // Expose pure helper for automated parity verification without polluting global UI
+      window.__AVITO_MARGIN_ENGINE__ = {
+        evaluateDeal: evaluateDeal,
+        roundHalfEven: roundHalfEven,
+        APPLE_MODELS: APPLE_MODELS
+      };
+
+      // Initial render
+      const hydrated = hydrateFromUrl();
+      if (!hydrated) {
+        applyPreset("iphone16pm");
+      } else {
+        recalculate();
+      }
+      renderDecoder();
+    })();
+  </script>
+</body>
+</html>

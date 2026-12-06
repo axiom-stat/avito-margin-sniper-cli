@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "avito-margin-sniper-cli"
+version = "2.0.0"
+description = "Zero-dependency Python CLI for resale unit economics on Avito and Russian marketplaces"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.scripts]
+avito-margin = "avito_margin_cli:main"
+
+[project.urls]
+Homepage = "https://axiom-stat.github.io/avito-margin-sniper-cli/"
+Repository = "https://github.com/axiom-stat/avito-margin-sniper-cli"
+
+[tool.setuptools]
+py-modules = ["avito_margin_cli"]

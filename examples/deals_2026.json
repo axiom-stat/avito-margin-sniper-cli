@@ -1,0 +1,56 @@
+[
+  {
+    "model": "iPhone 16 Pro Max 512GB",
+    "mode": "retail",
+    "platform": "avito_electronics_7",
+    "market_median_rub": 120000,
+    "buy_price_rub": 93000,
+    "shipping_rub": 0,
+    "repair_cost_rub": 0
+  },
+  {
+    "model": "RTX 4070 12GB",
+    "mode": "retail",
+    "platform": "avito_pc_parts_9",
+    "market_median_rub": 55000,
+    "buy_price_rub": 39500,
+    "shipping_rub": 1000,
+    "repair_cost_rub": 0
+  },
+  {
+    "model": "PS5 Pro 2TB",
+    "mode": "retail",
+    "platform": "avito_electronics_7",
+    "market_median_rub": 82000,
+    "buy_price_rub": 61500,
+    "shipping_rub": 1000,
+    "repair_cost_rub": 0
+  },
+  {
+    "model": "Steam Deck OLED (screen)",
+    "mode": "repair",
+    "platform": "avito_electronics_7",
+    "market_median_rub": 53000,
+    "buy_price_rub": 26000,
+    "shipping_rub": 0,
+    "repair_cost_rub": 11000
+  },
+  {
+    "model": "MacBook Pro 14 M1 Pro",
+    "mode": "donor",
+    "platform": "avito_electronics_7",
+    "market_median_rub": 81000,
+    "buy_price_rub": 18000,
+    "shipping_rub": 0,
+    "repair_cost_rub": 0
+  },
+  {
+    "model": "MacBook Air 13 M2 8GB",
+    "mode": "retail",
+    "platform": "avito_electronics_7",
+    "market_median_rub": 63000,
+    "buy_price_rub": 52000,
+    "shipping_rub": 0,
+    "repair_cost_rub": 0
+  }
+]

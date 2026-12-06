@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Compile Python sources
+        run: python3 -m py_compile avito_margin_cli.py test_avito_margin_cli.py
+
+      - name: Install package and verify console entrypoint
+        run: |
+          python3 -m pip install --upgrade "setuptools>=68.0"
+          python3 -m pip install --no-deps --no-build-isolation -e .
+          avito-margin --batch examples/deals_2026.json --json | python3 -m json.tool > /dev/null
+
+      - name: Run unittest suite
+        run: python3 -m unittest discover -v
+
+      - name: Smoke test batch text report
+        run: python3 avito_margin_cli.py --batch examples/deals_2026.json
+
+      - name: Validate batch JSON output
+        run: python3 avito_margin_cli.py --batch examples/deals_2026.json --json | python3 -m json.tool > /dev/null

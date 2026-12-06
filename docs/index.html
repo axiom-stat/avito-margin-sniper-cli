@@ -3,32 +3,77 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>avito-margin-sniper v2.0 - Расчет маржи и A-коды Apple</title>
-  <meta name="description" content="Инструмент расчета чистой маржи, ROI и потолка цены выкупа б/у электроники на Авито и маркетплейсах, со справочником Apple A-кодов">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23111315'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23F6F7F5' font-family='monospace' font-size='13' font-weight='700'%3EAM%3C/text%3E%3C/svg%3E">
+  <title>avito-margin-sniper v2.0 - Расчет маржи и коды Apple Axxxx</title>
+  <meta name="description" content="Инструмент расчета чистой маржи, ROI и потолка цены выкупа б/у электроники на Авито и маркетплейсах со справочником 140 кодов Apple Axxxx">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111315'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23F3F5F2' font-family='monospace' font-size='13' font-weight='700'%3EAM%3C/text%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var savedTheme = window.localStorage.getItem("avito_margin_theme_v2");
+        if (savedTheme === "dark" || savedTheme === "light") {
+          document.documentElement.setAttribute("data-theme", savedTheme);
+        }
+      } catch (err) {
+        // Ignore storage errors on restricted origins
+      }
+    })();
+  </script>
   <style>
     :root {
-      --bg-canvas: #F6F7F5;
+      --bg-canvas: #F3F5F2;
       --bg-surface: #FFFFFF;
-      --bg-subtle: #ECEFEA;
+      --bg-subtle: #E6EAE5;
+      --bg-chip: #FFFFFF;
+      --bg-chip-active: #111315;
       --ink-primary: #111315;
-      --ink-secondary: #4A5258;
-      --ink-muted: #636C72;
+      --ink-secondary: #3F474E;
+      --ink-muted: #596269;
       --ink-inverse: #FFFFFF;
-      --hairline: #D4DAD5;
+      --hairline: #CFD6CF;
       --hairline-strong: #111315;
       --accent-action: #111315;
-      --verdict-buy: #0E6642;
-      --verdict-buy-bg: #E6F4EE;
-      --verdict-neg: #8F5200;
-      --verdict-neg-bg: #FDF3E3;
-      --verdict-skip: #B02318;
-      --verdict-skip-bg: #FDECEB;
-      --font-sans: system-ui, -apple-system, "SF Pro Text", "Segoe UI", Arial, sans-serif;
+      --accent-action-hover: #272C31;
+      --verdict-buy: #0B6B44;
+      --verdict-buy-bg: #E2F4EB;
+      --verdict-buy-border: #89CEAF;
+      --verdict-neg: #8A4F00;
+      --verdict-neg-bg: #FCF1DC;
+      --verdict-neg-border: #E0B772;
+      --verdict-skip: #B42318;
+      --verdict-skip-bg: #FCEAE9;
+      --verdict-skip-border: #EEA49E;
+      --focus-ring: #111315;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, Arial, sans-serif;
       --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
-      --radius-sm: 4px;
+      --radius-sm: 6px;
       --radius-md: 8px;
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-theme="dark"] {
+      --bg-canvas: #121518;
+      --bg-surface: #1A1E23;
+      --bg-subtle: #242A31;
+      --bg-chip: #1A1E23;
+      --bg-chip-active: #F2F4F2;
+      --ink-primary: #F2F4F2;
+      --ink-secondary: #BDC5CC;
+      --ink-muted: #939DA6;
+      --ink-inverse: #111315;
+      --hairline: #2E353D;
+      --hairline-strong: #DCE2DE;
+      --accent-action: #F2F4F2;
+      --accent-action-hover: #D9DFDC;
+      --verdict-buy: #4ADE9B;
+      --verdict-buy-bg: #132D21;
+      --verdict-buy-border: #245740;
+      --verdict-neg: #F4B942;
+      --verdict-neg-bg: #312512;
+      --verdict-neg-border: #644A1D;
+      --verdict-skip: #F87171;
+      --verdict-skip-bg: #35181A;
+      --verdict-skip-border: #6D2D31;
+      --focus-ring: #F2F4F2;
     }
 
     *,
@@ -58,14 +103,24 @@
     }
 
     button,
-    input,
-    select {
+    input {
       font-family: inherit;
       color: inherit;
     }
 
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
     :focus-visible {
-      outline: 2px solid var(--hairline-strong);
+      outline: 2px solid var(--focus-ring);
       outline-offset: 2px;
     }
 
@@ -78,20 +133,43 @@
       padding: 0 24px;
     }
 
-    /* Top instrument bar */
+    /* Header */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 16px 0;
+      padding: 14px 0;
       border-bottom: 1px solid var(--hairline);
     }
 
     .brand {
       display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background-color: var(--accent-action);
+      color: var(--ink-inverse);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-text {
+      display: flex;
       align-items: baseline;
-      gap: 8px;
+      gap: 7px;
       min-width: 0;
     }
 
@@ -114,7 +192,7 @@
       background-color: var(--bg-subtle);
       padding: 3px;
       border-radius: var(--radius-md);
-      gap: 2px;
+      gap: 3px;
     }
 
     .tab-btn {
@@ -124,12 +202,15 @@
       color: var(--ink-secondary);
       font-size: 14px;
       font-weight: 600;
-      padding: 0 14px;
-      min-height: 38px;
-      border-radius: 6px;
+      padding: 0 16px;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out);
     }
 
     .tab-btn[aria-selected="true"] {
@@ -138,7 +219,46 @@
     }
 
     .tab-btn:active {
-      transform: scale(0.985);
+      transform: scale(0.98);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .theme-btn {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out);
+    }
+
+    .theme-btn:active {
+      transform: scale(0.98);
+    }
+
+    .theme-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .theme-icon[hidden] {
+      display: none;
     }
 
     .repo-link {
@@ -147,10 +267,12 @@
       font-weight: 600;
       color: var(--ink-secondary);
       min-height: 44px;
+      padding: 0 8px;
       display: inline-flex;
       align-items: center;
       white-space: nowrap;
-      transition: opacity 140ms var(--ease-out);
+      border-radius: var(--radius-sm);
+      transition: opacity 120ms var(--ease-out);
     }
 
     @media (hover: hover) {
@@ -160,20 +282,26 @@
         text-underline-offset: 4px;
       }
 
-      .tab-btn[aria-selected="false"]:hover {
-        color: var(--ink-primary);
-      }
-
+      .theme-btn:hover,
       .preset-btn:hover,
+      .chip-btn:hover,
       .quick-ship-btn:hover,
       .cat-btn:hover,
-      .use-model-btn:hover {
+      .search-clear-btn:hover,
+      .card-btn-secondary:hover,
+      .reset-prefs-btn:hover {
         border-color: var(--hairline-strong);
         color: var(--ink-primary);
       }
 
-      .btn-primary:hover {
-        opacity: 0.9;
+      .tab-btn[aria-selected="false"]:hover,
+      .seg-btn[aria-pressed="false"]:hover {
+        color: var(--ink-primary);
+      }
+
+      .btn-primary:hover,
+      .card-btn-primary:hover {
+        background-color: var(--accent-action-hover);
       }
 
       .btn-secondary:hover {
@@ -187,36 +315,37 @@
       }
     }
 
-    /* Mobile sticky summary strip */
+    /* Mobile sticky verdict strip */
     .mobile-sticky-bar {
       display: none;
     }
 
     main {
       flex: 1 0 auto;
-      padding: 18px 0 36px;
+      padding: 18px 0 40px;
     }
 
     .panel-hidden {
       display: none;
     }
 
-    /* Presets bar */
+    /* Quick 2026 example presets */
     .presets-bar {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding-bottom: 18px;
-      margin-bottom: 22px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
       border-bottom: 1px solid var(--hairline);
       flex-wrap: wrap;
     }
 
     .presets-label {
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--ink-muted);
-      letter-spacing: 0.02em;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       margin-right: 4px;
       white-space: nowrap;
     }
@@ -224,55 +353,60 @@
     .preset-btn {
       appearance: none;
       border: 1px solid var(--hairline);
-      background-color: var(--bg-surface);
+      background-color: var(--bg-chip);
       color: var(--ink-secondary);
       font-size: 13px;
-      font-weight: 500;
-      padding: 0 11px;
-      min-height: 36px;
+      font-weight: 600;
+      padding: 0 13px;
+      min-height: 44px;
       border-radius: var(--radius-sm);
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out);
     }
 
     .preset-btn[aria-pressed="true"] {
       border-color: var(--hairline-strong);
       background-color: var(--bg-subtle);
       color: var(--ink-primary);
-      font-weight: 600;
     }
 
     .preset-btn:active {
-      transform: scale(0.985);
+      transform: scale(0.98);
     }
 
-    /* Workbench layout */
+    /* Main 7:5 workbench */
     .workbench {
       display: grid;
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      gap: 36px;
+      gap: 40px;
       align-items: start;
+    }
+
+    .params-col {
+      min-width: 0;
     }
 
     .section-head {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      gap: 4px 12px;
+      gap: 6px 12px;
       padding-bottom: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       border-bottom: 1px solid var(--hairline);
     }
 
     .section-title {
       margin: 0;
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--ink-secondary);
+      letter-spacing: -0.01em;
+      color: var(--ink-primary);
     }
 
     .section-note {
@@ -284,7 +418,7 @@
     .form-stack {
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     .field-grid {
@@ -296,45 +430,14 @@
     .field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
       min-width: 0;
-    }
-
-    .field-label-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-height: 22px;
     }
 
     .field-label {
       font-size: 13px;
       font-weight: 600;
       color: var(--ink-secondary);
-    }
-
-    .quick-ship-group {
-      display: inline-flex;
-      gap: 4px;
-    }
-
-    .quick-ship-btn {
-      appearance: none;
-      border: 1px solid var(--hairline);
-      background-color: var(--bg-surface);
-      color: var(--ink-secondary);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      padding: 2px 8px;
-      min-height: 26px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: transform 140ms var(--ease-out);
-    }
-
-    .quick-ship-btn:active {
-      transform: scale(0.97);
     }
 
     .segmented {
@@ -348,37 +451,103 @@
 
     .seg-btn {
       appearance: none;
-      border: 0;
+      border: 1px solid transparent;
       background: transparent;
       color: var(--ink-secondary);
       font-size: 14px;
       font-weight: 600;
       min-height: 44px;
       padding: 0 10px;
-      border-radius: 6px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out);
     }
 
     .seg-btn[aria-pressed="true"] {
       background-color: var(--bg-surface);
       color: var(--ink-primary);
-      border: 1px solid var(--hairline);
+      border-color: var(--hairline);
     }
 
     .seg-btn:active {
-      transform: scale(0.985);
+      transform: scale(0.98);
+    }
+
+    /* Preset chip rows for platform & tax */
+    .chip-control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .chip-header-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      background-color: var(--bg-chip);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out);
+    }
+
+    .chip-btn[aria-pressed="true"] {
+      background-color: var(--bg-chip-active);
+      border-color: var(--bg-chip-active);
+      color: var(--ink-inverse);
+    }
+
+    .chip-btn:active {
+      transform: scale(0.98);
+    }
+
+    .chip-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .rate-inline-row {
+      display: grid;
+      grid-template-columns: minmax(0, 148px) minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
     }
 
     .input-wrap {
       position: relative;
       display: flex;
       align-items: center;
+      min-width: 0;
     }
 
-    .text-input,
-    .select-input {
+    .text-input {
       width: 100%;
       min-height: 46px;
       padding: 10px 12px;
@@ -391,17 +560,6 @@
       min-width: 0;
     }
 
-    .select-input {
-      appearance: none;
-      -webkit-appearance: none;
-      padding-right: 36px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.25 4.25L6 8L9.75 4.25' stroke='%23111315' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 12px center;
-      background-size: 12px 12px;
-      cursor: pointer;
-    }
-
     .text-input.mono-input {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
@@ -412,8 +570,7 @@
       padding-right: 34px;
     }
 
-    .text-input:focus,
-    .select-input:focus {
+    .text-input:focus {
       outline: none;
       border-color: var(--hairline-strong);
     }
@@ -429,7 +586,7 @@
       right: 12px;
       font-family: var(--font-mono);
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--ink-muted);
       pointer-events: none;
       user-select: none;
@@ -439,21 +596,82 @@
       font-size: 12px;
       color: var(--ink-muted);
       margin: 0;
+      line-height: 1.35;
     }
 
-    .form-divider {
-      border: 0;
-      border-top: 1px solid var(--hairline);
-      margin: 4px 0;
+    .ship-input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .quick-ship-btn {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      background-color: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 46px;
+      min-width: 44px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 120ms var(--ease-out);
+    }
+
+    .quick-ship-btn:active {
+      transform: scale(0.97);
     }
 
     .donor-block {
-      padding: 14px 0 4px;
+      padding-top: 18px;
       border-top: 1px solid var(--hairline);
     }
 
     .donor-block[hidden] {
       display: none;
+    }
+
+    .thresholds-block {
+      padding-top: 18px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .thresholds-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .reset-prefs-btn {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      background-color: transparent;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 120ms var(--ease-out);
+    }
+
+    .reset-prefs-btn:active {
+      transform: scale(0.98);
     }
 
     /* Sticky summary ledger */
@@ -462,9 +680,22 @@
       top: 20px;
       background-color: var(--bg-surface);
       border: 1px solid var(--hairline);
-      border-top: 3px solid var(--hairline-strong);
+      border-top: 4px solid var(--hairline-strong);
       border-radius: var(--radius-md);
-      padding: 22px;
+      padding: 24px;
+      min-width: 0;
+    }
+
+    .summary-panel[data-verdict="BUY"] {
+      border-top-color: var(--verdict-buy);
+    }
+
+    .summary-panel[data-verdict="NEGOTIATE"] {
+      border-top-color: var(--verdict-neg);
+    }
+
+    .summary-panel[data-verdict="SKIP"] {
+      border-top-color: var(--verdict-skip);
     }
 
     .verdict-row {
@@ -482,30 +713,34 @@
       font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.06em;
-      padding: 5px 10px;
-      border-radius: var(--radius-sm);
+      padding: 5px 11px;
+      border-radius: 4px;
+      border: 1px solid transparent;
       background-color: var(--bg-subtle);
       color: var(--ink-secondary);
     }
 
     .verdict-tag[data-verdict="BUY"] {
       background-color: var(--verdict-buy-bg);
+      border-color: var(--verdict-buy-border);
       color: var(--verdict-buy);
     }
 
     .verdict-tag[data-verdict="NEGOTIATE"] {
       background-color: var(--verdict-neg-bg);
+      border-color: var(--verdict-neg-border);
       color: var(--verdict-neg);
     }
 
     .verdict-tag[data-verdict="SKIP"] {
       background-color: var(--verdict-skip-bg);
+      border-color: var(--verdict-skip-border);
       color: var(--verdict-skip);
     }
 
     .roi-readout {
       font-family: var(--font-mono);
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: var(--ink-primary);
@@ -513,13 +748,14 @@
 
     .profit-figure {
       font-family: var(--font-mono);
-      font-size: clamp(2rem, 3.6vw, 2.55rem);
+      font-size: clamp(2rem, 3.5vw, 2.6rem);
       font-weight: 700;
       letter-spacing: -0.03em;
-      line-height: 1.1;
+      line-height: 1.08;
       font-variant-numeric: tabular-nums;
       margin: 0;
       overflow-wrap: anywhere;
+      min-width: 0;
     }
 
     .profit-figure[data-verdict="BUY"] {
@@ -537,7 +773,7 @@
     .profit-caption {
       font-size: 13px;
       color: var(--ink-muted);
-      margin: 4px 0 0;
+      margin: 6px 0 0;
     }
 
     .empty-state {
@@ -588,14 +824,23 @@
 
     .ledger-val.is-strong {
       font-weight: 700;
+      font-size: 15px;
     }
 
     .ledger-subnote {
       font-size: 12px;
       color: var(--ink-muted);
-      margin: 2px 0 0;
+      margin: 0;
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-subnote[data-state="good"] {
+      color: var(--verdict-buy);
+    }
+
+    .ledger-subnote[data-state="warn"] {
+      color: var(--verdict-neg);
     }
 
     .ledger-actions {
@@ -618,7 +863,10 @@
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out);
     }
 
     .btn-primary {
@@ -648,18 +896,18 @@
       min-height: 20px;
       margin: 8px 0 0;
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--verdict-buy);
       text-align: center;
     }
 
-    /* Tab 2: Apple A-code Decoder */
+    /* Tab 2: Apple Axxxx Decoder */
     .decoder-controls {
       display: flex;
       flex-direction: column;
       gap: 14px;
       padding-bottom: 18px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
       border-bottom: 1px solid var(--hairline);
     }
 
@@ -670,23 +918,29 @@
       align-items: end;
     }
 
+    .search-input-lg {
+      min-height: 50px;
+      font-size: 16px;
+      padding: 12px 14px;
+    }
+
     .search-clear-btn {
       appearance: none;
       border: 1px solid var(--hairline);
       background-color: var(--bg-surface);
       color: var(--ink-secondary);
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
-      min-height: 46px;
-      padding: 0 14px;
+      min-height: 50px;
+      padding: 0 16px;
       border-radius: var(--radius-sm);
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 140ms var(--ease-out);
+      transition: transform 120ms var(--ease-out);
     }
 
     .search-clear-btn:active {
-      transform: scale(0.985);
+      transform: scale(0.98);
     }
 
     .cat-bar {
@@ -700,35 +954,42 @@
     .cat-buttons {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
 
     .cat-btn {
       appearance: none;
       border: 1px solid var(--hairline);
-      background-color: var(--bg-surface);
+      background-color: var(--bg-chip);
       color: var(--ink-secondary);
       font-size: 13px;
       font-weight: 600;
       min-height: 44px;
-      padding: 0 12px;
+      padding: 0 13px;
       border-radius: var(--radius-sm);
       cursor: pointer;
       white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      transition: transform 140ms var(--ease-out);
+      gap: 6px;
+      transition: transform 120ms var(--ease-out);
     }
 
     .cat-btn[aria-pressed="true"] {
-      background-color: var(--accent-action);
-      border-color: var(--accent-action);
+      background-color: var(--bg-chip-active);
+      border-color: var(--bg-chip-active);
       color: var(--ink-inverse);
     }
 
     .cat-btn:active {
-      transform: scale(0.985);
+      transform: scale(0.98);
+    }
+
+    .cat-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
     }
 
     .decoder-count {
@@ -739,97 +1000,136 @@
       white-space: nowrap;
     }
 
-    .decoder-table-wrap {
-      width: 100%;
+    .decoder-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
 
-    .decoder-table {
-      width: 100%;
-      border-collapse: collapse;
+    .decoder-grid[hidden] {
+      display: none;
     }
 
-    .decoder-table th {
-      text-align: left;
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--ink-muted);
-      padding: 10px 10px 10px 0;
-      border-bottom: 1px solid var(--hairline-strong);
-    }
-
-    .decoder-table td {
-      padding: 12px 10px 12px 0;
-      border-bottom: 1px solid var(--hairline);
-      vertical-align: middle;
-      font-size: 14px;
-    }
-
-    .code-cell {
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 14px;
-      color: var(--ink-primary);
-      white-space: nowrap;
-    }
-
-    .model-cell {
-      font-weight: 600;
-      color: var(--ink-primary);
-    }
-
-    .year-cell {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--ink-secondary);
-      white-space: nowrap;
-    }
-
-    .meta-cell {
-      color: var(--ink-secondary);
-    }
-
-    .action-cell {
-      text-align: right;
-      padding-right: 0;
-      white-space: nowrap;
-    }
-
-    .use-model-btn {
-      appearance: none;
-      border: 1px solid var(--hairline);
+    .code-card {
       background-color: var(--bg-surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .code-card-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .code-num {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
       color: var(--ink-primary);
+    }
+
+    .code-year {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .code-model {
+      margin: 4px 0 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.3;
+    }
+
+    .code-specs {
+      margin: 5px 0 0;
       font-size: 13px;
-      font-weight: 600;
-      min-height: 36px;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
+
+    .code-card-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .card-btn-secondary,
+    .card-btn-primary {
+      appearance: none;
+      min-height: 44px;
       padding: 0 12px;
       border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 140ms var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out);
     }
 
-    .use-model-btn:active {
-      transform: scale(0.985);
+    .card-btn-secondary {
+      background-color: transparent;
+      color: var(--ink-primary);
+      border: 1px solid var(--hairline);
+    }
+
+    .card-btn-secondary[data-copied="true"] {
+      border-color: var(--verdict-buy-border);
+      background-color: var(--verdict-buy-bg);
+      color: var(--verdict-buy);
+    }
+
+    .card-btn-primary {
+      background-color: var(--accent-action);
+      color: var(--ink-inverse);
+      border: 1px solid var(--accent-action);
+    }
+
+    .card-btn-secondary:active,
+    .card-btn-primary:active {
+      transform: scale(0.98);
     }
 
     .decoder-empty {
       padding: 28px 0;
       color: var(--ink-secondary);
       font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .decoder-empty[hidden] {
+      display: none;
     }
 
     /* Footer */
     .app-footer {
       border-top: 1px solid var(--hairline);
-      padding: 18px 0 24px;
+      padding: 16px 0 24px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px 18px;
+      gap: 8px 18px;
       font-size: 13px;
       color: var(--ink-muted);
     }
@@ -838,16 +1138,19 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px 16px;
+      gap: 4px 16px;
     }
 
     .footer-link {
       color: var(--ink-secondary);
       font-weight: 500;
       white-space: nowrap;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
     }
 
-    /* Responsive: Mobile workbench <= 860px */
+    /* Responsive <= 860px */
     @media (max-width: 860px) {
       .app-shell {
         padding: 0 14px;
@@ -863,26 +1166,45 @@
         order: 3;
         width: 100%;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
       .tab-btn {
-        min-height: 44px;
-        padding: 0 10px;
+        padding: 0 8px;
+        font-size: 13.5px;
       }
 
       .mobile-sticky-bar {
+        appearance: none;
+        width: calc(100% + 28px);
+        border: 0;
+        border-bottom: 1px solid var(--hairline-strong);
+        border-left: 4px solid var(--hairline-strong);
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
         position: sticky;
         top: 0;
-        z-index: 20;
+        z-index: 30;
         background-color: var(--bg-surface);
-        border-bottom: 1px solid var(--hairline-strong);
         margin: 0 -14px 14px;
-        padding: 9px 14px;
+        padding: 8px 14px 8px 10px;
+        min-height: 52px;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .mobile-sticky-bar[data-verdict="BUY"] {
+        border-left-color: var(--verdict-buy);
+      }
+
+      .mobile-sticky-bar[data-verdict="NEGOTIATE"] {
+        border-left-color: var(--verdict-neg);
+      }
+
+      .mobile-sticky-bar[data-verdict="SKIP"] {
+        border-left-color: var(--verdict-skip);
       }
 
       .mobile-sticky-bar.panel-hidden {
@@ -898,7 +1220,7 @@
 
       .msb-left .verdict-tag {
         font-size: 11px;
-        padding: 4px 7px;
+        padding: 3px 7px;
       }
 
       .msb-net {
@@ -942,7 +1264,7 @@
 
       .summary-panel {
         position: static;
-        padding: 18px 16px;
+        padding: 20px 16px;
       }
 
       .presets-bar {
@@ -950,7 +1272,7 @@
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
-        margin-bottom: 16px;
+        margin-bottom: 18px;
         padding-bottom: 14px;
       }
 
@@ -959,80 +1281,66 @@
       }
 
       .preset-btn {
-        min-height: 44px;
         flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
       }
 
-      .quick-ship-group {
-        gap: 6px;
-      }
-
-      .quick-ship-btn {
-        min-height: 44px;
-        min-width: 44px;
-        padding: 0 12px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .cat-btn {
-        min-height: 44px;
-      }
-
-      .footer-links {
-        gap: 0 16px;
-      }
-
-      .footer-link {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
+      .decoder-grid {
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
-    @media (max-width: 680px) {
+    @media (max-width: 640px) {
       .field-grid {
         grid-template-columns: minmax(0, 1fr);
       }
 
-      .decoder-table thead {
+      .rate-inline-row {
+        grid-template-columns: minmax(0, 132px) minmax(0, 1fr);
+      }
+
+      .theme-label {
         display: none;
       }
 
-      .decoder-table,
-      .decoder-table tbody,
-      .decoder-table tr,
-      .decoder-table td {
-        display: block;
-        width: 100%;
+      .theme-btn {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
       }
 
-      .decoder-table tr {
-        padding: 12px 0;
-        border-bottom: 1px solid var(--hairline);
+      .header-actions {
+        gap: 4px;
       }
 
-      .decoder-table td {
-        padding: 2px 0;
-        border-bottom: 0;
+      .repo-link {
+        padding: 0 6px;
+        font-size: 12.5px;
       }
 
-      .action-cell {
-        text-align: left;
-        margin-top: 8px;
+      .brand-ver {
+        display: none;
       }
 
-      .use-model-btn {
-        min-height: 44px;
-        width: 100%;
+      .brand-name {
+        font-size: 15px;
       }
     }
 
     @media (max-width: 360px) {
+      .brand-mark {
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
+      }
+
+      .brand-name {
+        font-size: 14px;
+      }
+
+      .tab-btn {
+        font-size: 13px;
+      }
+
       .msb-max {
         display: none;
       }
@@ -1040,14 +1348,18 @@
 
     @media (prefers-reduced-motion: reduce) {
       .tab-btn,
+      .theme-btn,
       .preset-btn,
       .seg-btn,
+      .chip-btn,
       .quick-ship-btn,
       .btn-primary,
       .btn-secondary,
       .search-clear-btn,
       .cat-btn,
-      .use-model-btn,
+      .card-btn-secondary,
+      .card-btn-primary,
+      .reset-prefs-btn,
       .repo-link {
         transition: none;
       }
@@ -1058,8 +1370,11 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-name">avito-margin-sniper</span>
-        <span class="brand-ver">v2.0</span>
+        <span class="brand-mark" aria-hidden="true">AM</span>
+        <div class="brand-text">
+          <span class="brand-name">avito-margin-sniper</span>
+          <span class="brand-ver">v2.0</span>
+        </div>
       </div>
 
       <nav class="tablist" role="tablist" aria-label="Разделы инструмента">
@@ -1078,45 +1393,70 @@
           role="tab"
           aria-selected="false"
           aria-controls="panel-codes"
-        >A-коды Apple</button>
+        >Коды Apple Axxxx</button>
       </nav>
 
-      <a
-        class="repo-link"
-        href="https://github.com/axiom-stat/avito-margin-sniper-cli"
-        target="_blank"
-        rel="noopener noreferrer"
-      >GitHub -&gt;</a>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="theme-btn"
+          id="btnThemeToggle"
+          aria-label="Переключить тему интерфейса"
+          aria-pressed="false"
+        >
+          <svg class="theme-icon" id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="theme-icon" id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span class="theme-label" id="themeLabel">Темная</span>
+        </button>
+
+        <a
+          class="repo-link"
+          href="https://github.com/axiom-stat/avito-margin-sniper-cli"
+          target="_blank"
+          rel="noopener noreferrer"
+        >GitHub</a>
+      </div>
     </header>
 
-    <div class="mobile-sticky-bar" id="mobileStickyBar" aria-live="polite">
-      <div class="msb-left">
+    <button
+      type="button"
+      class="mobile-sticky-bar"
+      id="mobileStickyBar"
+      data-verdict="BUY"
+      aria-live="polite"
+      aria-label="Перейти к полному итогу сделки"
+    >
+      <span class="msb-left">
         <span class="verdict-tag" id="msbVerdict" data-verdict="BUY">BUY</span>
         <span class="msb-net" id="msbNet" data-verdict="BUY">+18 600 RUB</span>
-      </div>
-      <div class="msb-right">
+      </span>
+      <span class="msb-right">
         <span id="msbRoi">ROI 20.0%</span>
         <span class="msb-max" id="msbMaxBuy">Max 103 600</span>
-      </div>
-    </div>
+      </span>
+    </button>
 
     <main>
       <section id="panel-margin" role="tabpanel" aria-labelledby="tab-margin">
-        <div class="presets-bar" aria-label="Быстрые кейсы рынка 2026">
-          <span class="presets-label">Кейсы 2026</span>
+        <div class="presets-bar" aria-label="Примеры сделок 2026">
+          <span class="presets-label">Примеры 2026</span>
           <button type="button" class="preset-btn" data-preset="iphone16pm" aria-pressed="true">iPhone 16 Pro Max</button>
-          <button type="button" class="preset-btn" data-preset="rtx4070" aria-pressed="false">RTX 4070</button>
+          <button type="button" class="preset-btn" data-preset="rtx4070" aria-pressed="false">RTX 4070 9%</button>
           <button type="button" class="preset-btn" data-preset="ps5pro" aria-pressed="false">PS5 Pro</button>
-          <button type="button" class="preset-btn" data-preset="steamdeck" aria-pressed="false">Steam Deck</button>
-          <button type="button" class="preset-btn" data-preset="mbp14" aria-pressed="false">MBP 14 Донор</button>
-          <button type="button" class="preset-btn" data-preset="mba13" aria-pressed="false">MBA 13 M2</button>
+          <button type="button" class="preset-btn" data-preset="steamdeck" aria-pressed="false">Steam Deck Ремонт</button>
+          <button type="button" class="preset-btn" data-preset="mbp14" aria-pressed="false">MacBook Донор</button>
         </div>
 
         <div class="workbench">
           <div class="params-col">
             <div class="section-head">
               <h1 class="section-title">Параметры сделки</h1>
-              <span class="section-note">Python CLI v2 паритет</span>
+              <span class="section-note">Паритет с Python CLI v2</span>
             </div>
 
             <div class="form-stack">
@@ -1175,63 +1515,62 @@
                 </div>
               </div>
 
-              <div class="field-grid">
-                <div class="field">
-                  <label class="field-label" for="selectPlatform">Площадка продажи</label>
-                  <select id="selectPlatform" class="select-input">
-                    <option value="avito_electronics_7">Авито Электроника (7%)</option>
-                    <option value="avito_pc_parts_9">Авито Комплектующие ПК (9%)</option>
-                    <option value="avito_5">Авито Базовый тариф (5%)</option>
-                    <option value="ozon_fbo">Ozon FBO (15% ориентир)</option>
-                    <option value="wb_fbs">Wildberries FBS (15% ориентир)</option>
-                    <option value="yandex_market">Яндекс Маркет (14% ориентир)</option>
-                    <option value="custom">Своя ставка комиссии</option>
-                  </select>
+              <div class="chip-control-group">
+                <div class="chip-header-row">
+                  <span class="field-label" id="platformGroupLabel">Площадка и комиссия</span>
+                  <span class="section-note" id="platformActiveLabel">Авито Электроника 7%</span>
                 </div>
-
-                <div class="field">
-                  <label class="field-label" for="inputFeePct">Комиссия площадки</label>
+                <div class="chip-grid" role="group" aria-labelledby="platformGroupLabel">
+                  <button type="button" class="chip-btn platform-chip" data-platform="avito_5" aria-pressed="false">Авито 5%</button>
+                  <button type="button" class="chip-btn platform-chip" data-platform="avito_electronics_7" aria-pressed="true">Авито 7%</button>
+                  <button type="button" class="chip-btn platform-chip" data-platform="avito_pc_parts_9" aria-pressed="false">Авито 9%</button>
+                  <button type="button" class="chip-btn platform-chip" data-platform="ozon_fbo" aria-pressed="false">Ozon</button>
+                  <button type="button" class="chip-btn platform-chip" data-platform="wb_fbs" aria-pressed="false">WB</button>
+                  <button type="button" class="chip-btn platform-chip" data-platform="yandex_market" aria-pressed="false">ЯМаркет</button>
+                </div>
+                <div class="rate-inline-row">
                   <div class="input-wrap">
                     <input
                       id="inputFeePct"
                       class="text-input mono-input unit-pct"
                       type="number"
-                      inputmode="decimal"
+                      inputmode="numeric"
                       min="0"
                       max="50"
                       step="0.5"
                       value="7"
+                      aria-label="Своя ставка комиссии в процентах"
                     >
                     <span class="input-unit">%</span>
                   </div>
-                  <p class="field-hint" id="feeHint">Диапазон 0..50%</p>
+                  <p class="field-hint" id="feeHint">Любая ставка от 0 до 50% (Ozon 15%, WB 15%, ЯМаркет 14%)</p>
                 </div>
               </div>
 
-              <div class="field-grid">
-                <div class="field">
-                  <label class="field-label" for="selectTax">Налоговый режим</label>
-                  <select id="selectTax" class="select-input">
-                    <option value="none">Без налога (0%)</option>
-                    <option value="npd_4">НПД 4% (физлица)</option>
-                    <option value="npd_6">НПД 6% (ИП / юрлица)</option>
-                    <option value="usn_6">УСН 6% (Доходы)</option>
-                    <option value="usn_15_profit">УСН 15% (Доходы минус расходы)</option>
-                  </select>
+              <div class="chip-control-group">
+                <div class="chip-header-row">
+                  <span class="field-label" id="taxGroupLabel">Налоговый режим</span>
+                  <span class="section-note" id="taxActiveLabel">Без налога 0%</span>
                 </div>
-
-                <div class="field">
-                  <label class="field-label" for="inputTaxPct">Ставка налога</label>
+                <div class="chip-grid" role="group" aria-labelledby="taxGroupLabel">
+                  <button type="button" class="chip-btn tax-chip" data-tax="none" aria-pressed="true">Без налога</button>
+                  <button type="button" class="chip-btn tax-chip" data-tax="npd_4" aria-pressed="false">НПД 4%</button>
+                  <button type="button" class="chip-btn tax-chip" data-tax="npd_6" aria-pressed="false">НПД 6%</button>
+                  <button type="button" class="chip-btn tax-chip" data-tax="usn_6" aria-pressed="false">УСН 6%</button>
+                  <button type="button" class="chip-btn tax-chip" data-tax="usn_15_profit" aria-pressed="false">УСН 15% прибыль</button>
+                </div>
+                <div class="rate-inline-row">
                   <div class="input-wrap">
                     <input
                       id="inputTaxPct"
                       class="text-input mono-input unit-pct"
                       type="number"
-                      inputmode="decimal"
+                      inputmode="numeric"
                       min="0"
                       max="50"
                       step="0.5"
                       value="0"
+                      aria-label="Ставка налога в процентах"
                     >
                     <span class="input-unit">%</span>
                   </div>
@@ -1241,31 +1580,27 @@
 
               <div class="field-grid">
                 <div class="field">
-                  <div class="field-label-row">
-                    <label class="field-label" for="inputShip">Доставка</label>
-                    <div class="quick-ship-group">
-                      <button type="button" class="quick-ship-btn" data-ship="0">0</button>
-                      <button type="button" class="quick-ship-btn" data-ship="1000">1 000</button>
+                  <label class="field-label" for="inputShip">Доставка</label>
+                  <div class="ship-input-row">
+                    <div class="input-wrap">
+                      <input
+                        id="inputShip"
+                        class="text-input mono-input"
+                        type="number"
+                        inputmode="numeric"
+                        min="0"
+                        step="100"
+                        value="0"
+                      >
+                      <span class="input-unit">RUB</span>
                     </div>
-                  </div>
-                  <div class="input-wrap">
-                    <input
-                      id="inputShip"
-                      class="text-input mono-input"
-                      type="number"
-                      inputmode="numeric"
-                      min="0"
-                      step="100"
-                      value="0"
-                    >
-                    <span class="input-unit">RUB</span>
+                    <button type="button" class="quick-ship-btn" data-ship="0">0</button>
+                    <button type="button" class="quick-ship-btn" data-ship="1000">1 000</button>
                   </div>
                 </div>
 
                 <div class="field">
-                  <div class="field-label-row">
-                    <label class="field-label" for="inputRepair">Ремонт и запчасти</label>
-                  </div>
+                  <label class="field-label" for="inputRepair">Ремонт и запчасти</label>
                   <div class="input-wrap">
                     <input
                       id="inputRepair"
@@ -1290,7 +1625,7 @@
                         id="inputDonorRecovery"
                         class="text-input mono-input unit-pct"
                         type="number"
-                        inputmode="decimal"
+                        inputmode="numeric"
                         min="1"
                         max="100"
                         step="1"
@@ -1307,7 +1642,7 @@
                         id="inputDonorCap"
                         class="text-input mono-input unit-pct"
                         type="number"
-                        inputmode="decimal"
+                        inputmode="numeric"
                         min="1"
                         max="100"
                         step="1"
@@ -1319,46 +1654,50 @@
                 </div>
               </div>
 
-              <hr class="form-divider">
+              <div class="thresholds-block">
+                <div class="field-grid">
+                  <div class="field">
+                    <label class="field-label" for="inputTarget">Целевая прибыль для BUY</label>
+                    <div class="input-wrap">
+                      <input
+                        id="inputTarget"
+                        class="text-input mono-input"
+                        type="number"
+                        inputmode="numeric"
+                        min="0"
+                        step="500"
+                        value="8000"
+                      >
+                      <span class="input-unit">RUB</span>
+                    </div>
+                  </div>
 
-              <div class="field-grid">
-                <div class="field">
-                  <label class="field-label" for="inputTarget">Целевая чистая прибыль</label>
-                  <div class="input-wrap">
-                    <input
-                      id="inputTarget"
-                      class="text-input mono-input"
-                      type="number"
-                      inputmode="numeric"
-                      min="0"
-                      step="500"
-                      value="8000"
-                    >
-                    <span class="input-unit">RUB</span>
+                  <div class="field">
+                    <label class="field-label" for="inputMinRoi">Минимальный ROI для BUY</label>
+                    <div class="input-wrap">
+                      <input
+                        id="inputMinRoi"
+                        class="text-input mono-input unit-pct"
+                        type="number"
+                        inputmode="numeric"
+                        min="0"
+                        max="500"
+                        step="0.5"
+                        value="18"
+                      >
+                      <span class="input-unit">%</span>
+                    </div>
                   </div>
                 </div>
-
-                <div class="field">
-                  <label class="field-label" for="inputMinRoi">Минимальный ROI для BUY</label>
-                  <div class="input-wrap">
-                    <input
-                      id="inputMinRoi"
-                      class="text-input mono-input unit-pct"
-                      type="number"
-                      inputmode="decimal"
-                      min="0"
-                      max="500"
-                      step="0.5"
-                      value="18"
-                    >
-                    <span class="input-unit">%</span>
-                  </div>
+                <div class="thresholds-footer">
+                  <span class="field-hint">Площадка, налог, пороги и тема сохраняются в браузере</span>
+                  <button type="button" class="reset-prefs-btn" id="btnResetPrefs">Сбросить фильтры</button>
                 </div>
               </div>
             </div>
           </div>
 
-          <aside class="summary-panel" aria-label="Итог расчета сделки">
+          <aside class="summary-panel" id="summaryPanel" data-verdict="BUY" aria-label="Итог расчета сделки">
             <div class="section-head">
               <h2 class="section-title">Итог сделки</h2>
               <span class="section-note" id="summaryModeTag">retail</span>
@@ -1383,10 +1722,10 @@
                   <span class="ledger-val is-strong" id="outMaxBuy">103 600 RUB</span>
                 </li>
                 <li>
-                  <p class="ledger-subnote" id="outBuyGap">Запас к потолку: +10 600 RUB</p>
+                  <p class="ledger-subnote" id="outBuyGap" data-state="good">Запас к потолку: +10 600 RUB</p>
                 </li>
                 <li class="ledger-item">
-                  <span class="ledger-key">Всего вложений</span>
+                  <span class="ledger-key">Сумма в сделке</span>
                   <span class="ledger-val" id="outInvested">93 000 RUB</span>
                 </li>
               </ul>
@@ -1419,8 +1758,8 @@
               </ul>
 
               <div class="ledger-actions">
-                <button type="button" class="btn-primary" id="btnCopySummary">Копировать расчет</button>
-                <button type="button" class="btn-secondary" id="btnCopyLink">Ссылка на расчет</button>
+                <button type="button" class="btn-primary" id="btnCopySummary">Скопировать расчет</button>
+                <button type="button" class="btn-secondary" id="btnCopyLink">Поделиться ссылкой</button>
               </div>
               <p class="action-feedback" id="actionFeedback" aria-live="polite"></p>
             </div>
@@ -1430,19 +1769,19 @@
 
       <section id="panel-codes" class="panel-hidden" role="tabpanel" aria-labelledby="tab-codes">
         <div class="section-head">
-          <h2 class="section-title">Справочник Apple Model Numbers (A-коды)</h2>
+          <h2 class="section-title">Коды Apple Axxxx</h2>
           <span class="section-note">Оффлайн база: 140 моделей</span>
         </div>
 
         <div class="decoder-controls">
           <div class="search-row">
             <div class="field">
-              <label class="field-label" for="inputCodeSearch">Поиск по A-коду, модели, чипу или типу SIM</label>
+              <label class="field-label" for="inputCodeSearch">Поиск по коду Axxxx, модели, чипу или типу SIM</label>
               <input
                 id="inputCodeSearch"
-                class="text-input"
+                class="text-input search-input-lg"
                 type="search"
-                placeholder="Например: A2442, 3296, M3 Pro, eSIM, Dual SIM, Ultra 2"
+                placeholder="A2442, M1 Pro, 16 Pro, eSIM, Dual SIM..."
                 autocomplete="off"
                 spellcheck="false"
               >
@@ -1452,33 +1791,21 @@
 
           <div class="cat-bar">
             <div class="cat-buttons" role="group" aria-label="Категории устройств Apple">
-              <button type="button" class="cat-btn" data-cat="all" aria-pressed="true">Все (140)</button>
-              <button type="button" class="cat-btn" data-cat="iPhone" aria-pressed="false">iPhone (58)</button>
-              <button type="button" class="cat-btn" data-cat="MacBook" aria-pressed="false">MacBook (20)</button>
-              <button type="button" class="cat-btn" data-cat="iPad" aria-pressed="false">iPad (37)</button>
-              <button type="button" class="cat-btn" data-cat="Watch" aria-pressed="false">Apple Watch (25)</button>
+              <button type="button" class="cat-btn" data-cat="all" aria-pressed="true">Все <span class="cat-count">140</span></button>
+              <button type="button" class="cat-btn" data-cat="iPhone" aria-pressed="false">iPhone <span class="cat-count">58</span></button>
+              <button type="button" class="cat-btn" data-cat="MacBook" aria-pressed="false">MacBook <span class="cat-count">20</span></button>
+              <button type="button" class="cat-btn" data-cat="iPad" aria-pressed="false">iPad <span class="cat-count">37</span></button>
+              <button type="button" class="cat-btn" data-cat="Watch" aria-pressed="false">Watch <span class="cat-count">25</span></button>
             </div>
             <span class="decoder-count" id="decoderCount">Показано 140 из 140</span>
           </div>
         </div>
 
-        <div class="decoder-table-wrap">
-          <table class="decoder-table" id="decoderTable">
-            <thead>
-              <tr>
-                <th>A-код</th>
-                <th>Модель</th>
-                <th>Год</th>
-                <th>Регион / Чип</th>
-                <th>SIM / Конфигурация</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="decoderBody"></tbody>
-          </table>
-          <p class="decoder-empty" id="decoderEmpty" hidden>
-            Ничего не найдено. Проверьте номер модели на корпусе или в Настройках устройства
-          </p>
+        <div class="decoder-grid" id="decoderGrid"></div>
+
+        <div class="decoder-empty" id="decoderEmpty" hidden>
+          <span>По этому запросу моделей не найдено. Проверьте код на корпусе или в меню Настройки -> Об этом устройстве</span>
+          <button type="button" class="reset-prefs-btn" id="btnShowAllCodes">Показать все 140 моделей</button>
         </div>
       </section>
     </main>
@@ -1498,10 +1825,13 @@
     (function () {
       "use strict";
 
+      const STORAGE_THEME_KEY = "avito_margin_theme_v2";
+      const STORAGE_PREFS_KEY = "avito_margin_prefs_v2";
+
       const PLATFORMS = {
+        avito_5: { rate: 0.05, label: "Авито Базовый 5%" },
         avito_electronics_7: { rate: 0.07, label: "Авито Электроника 7%" },
         avito_pc_parts_9: { rate: 0.09, label: "Авито Комплектующие ПК 9%" },
-        avito_5: { rate: 0.05, label: "Авито Базовый 5%" },
         ozon_fbo: { rate: 0.15, label: "Ozon FBO 15%" },
         wb_fbs: { rate: 0.15, label: "Wildberries FBS 15%" },
         yandex_market: { rate: 0.14, label: "Яндекс Маркет 14%" },
@@ -1509,7 +1839,7 @@
       };
 
       const TAX_PRESETS = {
-        none: { rate: 0.0, base: "none", label: "Без налога" },
+        none: { rate: 0.0, base: "none", label: "Без налога 0%" },
         npd_4: { rate: 0.04, base: "revenue", label: "НПД 4% с выручки" },
         npd_6: { rate: 0.06, base: "revenue", label: "НПД 6% с выручки" },
         usn_6: { rate: 0.06, base: "revenue", label: "УСН 6% с выручки" },
@@ -1524,84 +1854,50 @@
           mode: "retail",
           platform: "avito_electronics_7",
           feePct: 7,
-          taxPreset: "none",
-          taxPct: 0,
           median: 120000,
           buy: 93000,
           ship: 0,
-          repair: 0,
-          target: 8000,
-          minRoi: 18
+          repair: 0
         },
         rtx4070: {
           model: "RTX 4070 12GB",
           mode: "retail",
           platform: "avito_pc_parts_9",
           feePct: 9,
-          taxPreset: "none",
-          taxPct: 0,
           median: 55000,
           buy: 39500,
           ship: 1000,
-          repair: 0,
-          target: 8000,
-          minRoi: 18
+          repair: 0
         },
         ps5pro: {
           model: "PS5 Pro 2TB",
           mode: "retail",
           platform: "avito_electronics_7",
           feePct: 7,
-          taxPreset: "none",
-          taxPct: 0,
           median: 82000,
           buy: 61500,
           ship: 1000,
-          repair: 0,
-          target: 8000,
-          minRoi: 18
+          repair: 0
         },
         steamdeck: {
           model: "Steam Deck OLED (screen)",
           mode: "repair",
           platform: "avito_electronics_7",
           feePct: 7,
-          taxPreset: "none",
-          taxPct: 0,
           median: 53000,
           buy: 26000,
           ship: 0,
-          repair: 11000,
-          target: 8000,
-          minRoi: 18
+          repair: 11000
         },
         mbp14: {
           model: "MacBook Pro 14 M1 Pro",
           mode: "donor",
           platform: "avito_electronics_7",
           feePct: 7,
-          taxPreset: "none",
-          taxPct: 0,
           median: 81000,
           buy: 18000,
           ship: 0,
-          repair: 0,
-          target: 8000,
-          minRoi: 18
-        },
-        mba13: {
-          model: "MacBook Air 13 M2 8GB",
-          mode: "retail",
-          platform: "avito_electronics_7",
-          feePct: 7,
-          taxPreset: "none",
-          taxPct: 0,
-          median: 63000,
-          buy: 52000,
-          ship: 0,
-          repair: 0,
-          target: 8000,
-          minRoi: 18
+          repair: 0
         }
       };
 
@@ -1815,16 +2111,23 @@
         const repair = Math.max(0, Math.trunc(Number.isFinite(input.repair) ? input.repair : 0));
         const target = Math.max(0, Math.trunc(Number.isFinite(input.target) ? input.target : 8000));
         const minRoi = Math.max(0, Number.isFinite(input.minRoi) ? input.minRoi : 18.0);
-        const donorRec = Math.min(1, Math.max(0.01, input.donorRecoveryShare));
-        const donorCap = Math.min(1, Math.max(0.01, input.donorMaxBuyShare));
+        const donorRec = Math.min(1, Math.max(0.01, Number.isFinite(input.donorRecoveryShare) ? input.donorRecoveryShare : 0.35));
+        const donorCap = Math.min(1, Math.max(0.01, Number.isFinite(input.donorMaxBuyShare) ? input.donorMaxBuyShare : 0.25));
+
+        const platformKey = Object.prototype.hasOwnProperty.call(PLATFORMS, input.platform)
+          ? input.platform
+          : "avito_electronics_7";
+        const taxPresetKey = Object.prototype.hasOwnProperty.call(TAX_PRESETS, input.taxPreset)
+          ? input.taxPreset
+          : "none";
 
         const resolvedFeeRate = Math.min(0.5, Math.max(0, Number.isFinite(input.feeRate) ? input.feeRate : 0));
         const resolvedTaxRate = Math.min(0.5, Math.max(0, Number.isFinite(input.taxRate) ? input.taxRate : 0));
 
-        let taxBase = TAX_PRESETS[input.taxPreset].base;
+        let taxBase = TAX_PRESETS[taxPresetKey].base;
         if (resolvedTaxRate === 0) {
           taxBase = "none";
-        } else if (input.taxPreset === "usn_15_profit") {
+        } else if (taxPresetKey === "usn_15_profit") {
           taxBase = "profit";
         } else {
           taxBase = "revenue";
@@ -1882,26 +2185,26 @@
         }
 
         return {
-          model: input.model.trim() || "Без названия",
+          model: String(input.model || "").trim() || "Модель не указана",
           mode: input.mode,
-          platform: input.platform,
-          grossRevenue,
-          appliedFeeRate,
-          platformFee,
-          taxPreset: input.taxPreset,
-          taxBase,
+          platform: platformKey,
+          grossRevenue: grossRevenue,
+          appliedFeeRate: appliedFeeRate,
+          platformFee: platformFee,
+          taxPreset: taxPresetKey,
+          taxBase: taxBase,
           taxRate: resolvedTaxRate,
-          taxRub,
-          ship,
-          repair,
-          buy,
-          totalInvested,
-          netProfit,
-          roiPct,
-          maxBuy,
-          target,
-          minRoi,
-          verdict
+          taxRub: taxRub,
+          ship: ship,
+          repair: repair,
+          buy: buy,
+          totalInvested: totalInvested,
+          netProfit: netProfit,
+          roiPct: roiPct,
+          maxBuy: maxBuy,
+          target: target,
+          minRoi: minRoi,
+          verdict: verdict
         };
       }
 
@@ -1911,6 +2214,10 @@
         tabCodes: document.getElementById("tab-codes"),
         panelMargin: document.getElementById("panel-margin"),
         panelCodes: document.getElementById("panel-codes"),
+        btnThemeToggle: document.getElementById("btnThemeToggle"),
+        iconSun: document.getElementById("iconSun"),
+        iconMoon: document.getElementById("iconMoon"),
+        themeLabel: document.getElementById("themeLabel"),
         mobileStickyBar: document.getElementById("mobileStickyBar"),
         msbVerdict: document.getElementById("msbVerdict"),
         msbNet: document.getElementById("msbNet"),
@@ -1918,14 +2225,16 @@
         msbMaxBuy: document.getElementById("msbMaxBuy"),
         presetButtons: Array.from(document.querySelectorAll(".preset-btn")),
         modeButtons: Array.from(document.querySelectorAll(".seg-btn")),
+        platformButtons: Array.from(document.querySelectorAll(".platform-chip")),
+        taxButtons: Array.from(document.querySelectorAll(".tax-chip")),
         shipButtons: Array.from(document.querySelectorAll(".quick-ship-btn")),
         inputModel: document.getElementById("inputModel"),
         inputMedian: document.getElementById("inputMedian"),
         inputBuy: document.getElementById("inputBuy"),
-        selectPlatform: document.getElementById("selectPlatform"),
+        platformActiveLabel: document.getElementById("platformActiveLabel"),
         inputFeePct: document.getElementById("inputFeePct"),
         feeHint: document.getElementById("feeHint"),
-        selectTax: document.getElementById("selectTax"),
+        taxActiveLabel: document.getElementById("taxActiveLabel"),
         inputTaxPct: document.getElementById("inputTaxPct"),
         taxHint: document.getElementById("taxHint"),
         inputShip: document.getElementById("inputShip"),
@@ -1935,6 +2244,8 @@
         inputDonorCap: document.getElementById("inputDonorCap"),
         inputTarget: document.getElementById("inputTarget"),
         inputMinRoi: document.getElementById("inputMinRoi"),
+        btnResetPrefs: document.getElementById("btnResetPrefs"),
+        summaryPanel: document.getElementById("summaryPanel"),
         summaryModeTag: document.getElementById("summaryModeTag"),
         emptyState: document.getElementById("emptyState"),
         ledgerBlock: document.getElementById("ledgerBlock"),
@@ -1960,19 +2271,110 @@
         btnClearSearch: document.getElementById("btnClearSearch"),
         catButtons: Array.from(document.querySelectorAll(".cat-btn")),
         decoderCount: document.getElementById("decoderCount"),
-        decoderTable: document.getElementById("decoderTable"),
-        decoderBody: document.getElementById("decoderBody"),
-        decoderEmpty: document.getElementById("decoderEmpty")
+        decoderGrid: document.getElementById("decoderGrid"),
+        decoderEmpty: document.getElementById("decoderEmpty"),
+        btnShowAllCodes: document.getElementById("btnShowAllCodes")
       };
 
       const state = {
+        theme: "light",
         activeTab: "margin",
         mode: "retail",
+        platform: "avito_electronics_7",
+        taxPreset: "none",
         activePreset: "iphone16pm",
         activeCat: "all",
         lastResult: null,
         feedbackTimer: null
       };
+
+      function safeGetStorage(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function safeSetStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (err) {
+          // Ignore storage quota or private-mode restrictions
+        }
+      }
+
+      function safeRemoveStorage(key) {
+        try {
+          window.localStorage.removeItem(key);
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      function applyTheme(theme, persist) {
+        state.theme = theme === "dark" ? "dark" : "light";
+        const isDark = state.theme === "dark";
+        document.documentElement.setAttribute("data-theme", state.theme);
+        els.btnThemeToggle.setAttribute("aria-pressed", String(isDark));
+        if (isDark) {
+          els.iconSun.removeAttribute("hidden");
+          els.iconMoon.setAttribute("hidden", "");
+        } else {
+          els.iconSun.setAttribute("hidden", "");
+          els.iconMoon.removeAttribute("hidden");
+        }
+        els.themeLabel.textContent = isDark ? "Светлая" : "Темная";
+        if (persist) {
+          safeSetStorage(STORAGE_THEME_KEY, state.theme);
+        }
+      }
+
+      function savePrefs() {
+        const payload = {
+          platform: state.platform,
+          feePct: els.inputFeePct.value.trim(),
+          taxPreset: state.taxPreset,
+          taxPct: els.inputTaxPct.value.trim(),
+          target: els.inputTarget.value.trim(),
+          minRoi: els.inputMinRoi.value.trim()
+        };
+        safeSetStorage(STORAGE_PREFS_KEY, JSON.stringify(payload));
+      }
+
+      function restorePrefs() {
+        const raw = safeGetStorage(STORAGE_PREFS_KEY);
+        if (!raw) return false;
+        try {
+          const prefs = JSON.parse(raw);
+          if (!prefs || typeof prefs !== "object") return false;
+          if (prefs.platform && Object.prototype.hasOwnProperty.call(PLATFORMS, prefs.platform)) {
+            state.platform = prefs.platform;
+          }
+          const feePct = parseNum(prefs.feePct);
+          if (Number.isFinite(feePct) && feePct >= 0 && feePct <= 50) {
+            els.inputFeePct.value = String(feePct);
+          }
+          if (prefs.taxPreset && Object.prototype.hasOwnProperty.call(TAX_PRESETS, prefs.taxPreset)) {
+            state.taxPreset = prefs.taxPreset;
+          }
+          const taxPct = parseNum(prefs.taxPct);
+          if (Number.isFinite(taxPct) && taxPct >= 0 && taxPct <= 50) {
+            els.inputTaxPct.value = String(taxPct);
+          }
+          const target = parseNum(prefs.target);
+          if (Number.isFinite(target) && target >= 0 && target <= 10000000) {
+            els.inputTarget.value = String(target);
+          }
+          const minRoi = parseNum(prefs.minRoi);
+          if (Number.isFinite(minRoi) && minRoi >= 0 && minRoi <= 500) {
+            els.inputMinRoi.value = String(minRoi);
+          }
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
 
       function showFeedback(text) {
         if (state.feedbackTimer) clearTimeout(state.feedbackTimer);
@@ -1982,32 +2384,46 @@
         }, 2400);
       }
 
-      function copyText(text, successMsg) {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          navigator.clipboard.writeText(text).then(
-            function () { showFeedback(successMsg); },
-            function () { fallbackCopy(text, successMsg); }
-          );
-        } else {
-          fallbackCopy(text, successMsg);
-        }
-      }
-
-      function fallbackCopy(text, successMsg) {
+      function fallbackCopy(text, onSuccess, onFail) {
         const ta = document.createElement("textarea");
         ta.value = text;
         ta.setAttribute("readonly", "");
         ta.style.position = "fixed";
+        ta.style.top = "0";
+        ta.style.left = "0";
+        ta.style.width = "1px";
+        ta.style.height = "1px";
+        ta.style.padding = "0";
+        ta.style.border = "0";
         ta.style.opacity = "0";
+        ta.style.pointerEvents = "none";
         document.body.appendChild(ta);
+        ta.focus({ preventScroll: true });
         ta.select();
+        ta.setSelectionRange(0, text.length);
+        let copied = false;
         try {
-          document.execCommand("copy");
-          showFeedback(successMsg);
+          copied = document.execCommand("copy");
         } catch (err) {
-          showFeedback("Скопируйте вручную из адресной строки");
+          copied = false;
         }
         document.body.removeChild(ta);
+        if (copied) {
+          onSuccess();
+        } else if (onFail) {
+          onFail();
+        }
+      }
+
+      function copyText(text, onSuccess, onFail) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(
+            function () { onSuccess(); },
+            function () { fallbackCopy(text, onSuccess, onFail); }
+          );
+        } else {
+          fallbackCopy(text, onSuccess, onFail);
+        }
       }
 
       function setActiveTab(tab) {
@@ -2020,18 +2436,84 @@
         els.mobileStickyBar.classList.toggle("panel-hidden", !isMargin);
       }
 
+      function syncPlatformUI() {
+        const isDonor = state.mode === "donor";
+        els.platformButtons.forEach(function (btn) {
+          btn.setAttribute("aria-pressed", String(btn.dataset.platform === state.platform));
+          btn.disabled = isDonor;
+        });
+        els.inputFeePct.disabled = isDonor;
+
+        const pct = parseNum(els.inputFeePct.value);
+        if (isDonor) {
+          els.platformActiveLabel.textContent = "Донор: комиссия 0%";
+          els.feeHint.textContent = "В режиме донора комиссия площадки не вычитается";
+          return;
+        }
+
+        const entry = PLATFORMS[state.platform];
+        if (entry && state.platform !== "custom") {
+          const pctText = Number.isFinite(pct) ? pct + "%" : fmtPct(entry.rate || 0);
+          els.platformActiveLabel.textContent = entry.label.replace(/\s+\d+(?:\.\d+)?%$/, "") + " " + pctText;
+        } else {
+          const customText = Number.isFinite(pct) ? pct + "%" : "0%";
+          els.platformActiveLabel.textContent = "Своя ставка " + customText;
+        }
+        els.feeHint.textContent = "Любая ставка от 0 до 50% (Ozon 15%, WB 15%, ЯМаркет 14%)";
+      }
+
+      function syncTaxUI() {
+        els.taxButtons.forEach(function (btn) {
+          btn.setAttribute("aria-pressed", String(btn.dataset.tax === state.taxPreset));
+        });
+        const pct = parseNum(els.inputTaxPct.value);
+        if (!Number.isFinite(pct) || pct <= 0) {
+          els.taxActiveLabel.textContent = "Без налога 0%";
+          els.taxHint.textContent = "Без вычета налога";
+        } else if (state.taxPreset === "usn_15_profit") {
+          els.taxActiveLabel.textContent = "УСН " + pct + "% с прибыли";
+          els.taxHint.textContent = "Считается от прибыли до налога (0 при убытке)";
+        } else {
+          const baseName = state.taxPreset === "npd_4" || state.taxPreset === "npd_6"
+            ? "НПД"
+            : state.taxPreset === "usn_6"
+              ? "УСН"
+              : "Налог";
+          els.taxActiveLabel.textContent = baseName + " " + pct + "% с выручки";
+          els.taxHint.textContent = "Считается от валовой выручки";
+        }
+      }
+
       function setMode(mode) {
         if (!VALID_MODES.has(mode)) return;
         state.mode = mode;
         els.modeButtons.forEach(function (btn) {
           btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
         });
-        const isDonor = mode === "donor";
-        els.donorBlock.hidden = !isDonor;
-        els.inputFeePct.disabled = isDonor;
-        els.feeHint.textContent = isDonor
-          ? "В режиме донора комиссия площадки 0%"
-          : "Диапазон 0..50%";
+        els.donorBlock.hidden = mode !== "donor";
+        syncPlatformUI();
+        recalculate();
+      }
+
+      function setPlatform(platformKey, shouldPersist) {
+        if (!Object.prototype.hasOwnProperty.call(PLATFORMS, platformKey)) return;
+        state.platform = platformKey;
+        const entry = PLATFORMS[platformKey];
+        if (entry.rate !== null) {
+          els.inputFeePct.value = String(roundHalfEven(entry.rate * 10000) / 100);
+        }
+        syncPlatformUI();
+        if (shouldPersist) savePrefs();
+        recalculate();
+      }
+
+      function setTaxPreset(taxKey, shouldPersist) {
+        if (!Object.prototype.hasOwnProperty.call(TAX_PRESETS, taxKey)) return;
+        state.taxPreset = taxKey;
+        const entry = TAX_PRESETS[taxKey];
+        els.inputTaxPct.value = String(roundHalfEven(entry.rate * 10000) / 100);
+        syncTaxUI();
+        if (shouldPersist) savePrefs();
         recalculate();
       }
 
@@ -2042,37 +2524,29 @@
         });
       }
 
-      function applyPreset(presetId) {
+      function applyPreset(presetId, resetUserSettings) {
         const p = PRESETS[presetId];
         if (!p) return;
         setActivePresetButton(presetId);
         els.inputModel.value = p.model;
-        els.selectPlatform.value = p.platform;
+        state.platform = p.platform;
         els.inputFeePct.value = String(p.feePct);
-        els.selectTax.value = p.taxPreset;
-        els.inputTaxPct.value = String(p.taxPct);
         els.inputMedian.value = String(p.median);
         els.inputBuy.value = String(p.buy);
         els.inputShip.value = String(p.ship);
         els.inputRepair.value = String(p.repair);
-        els.inputTarget.value = String(p.target);
-        els.inputMinRoi.value = String(p.minRoi);
         els.inputDonorRecovery.value = "35";
         els.inputDonorCap.value = "25";
-        updateTaxHint();
-        setMode(p.mode);
-      }
 
-      function updateTaxHint() {
-        const preset = els.selectTax.value;
-        const pct = parseNum(els.inputTaxPct.value);
-        if (!Number.isFinite(pct) || pct <= 0) {
-          els.taxHint.textContent = "Без вычета налога";
-        } else if (preset === "usn_15_profit") {
-          els.taxHint.textContent = "Считается от прибыли до налога (0 при убытке)";
-        } else {
-          els.taxHint.textContent = "Считается от валовой выручки";
+        if (resetUserSettings) {
+          state.taxPreset = "none";
+          els.inputTaxPct.value = "0";
+          els.inputTarget.value = "8000";
+          els.inputMinRoi.value = "18";
         }
+
+        syncTaxUI();
+        setMode(p.mode);
       }
 
       function readFormState() {
@@ -2083,9 +2557,9 @@
         return {
           model: els.inputModel.value,
           mode: state.mode,
-          platform: els.selectPlatform.value,
+          platform: state.platform,
           feeRate: Number.isFinite(feePct) ? feePct / 100 : 0,
-          taxPreset: els.selectTax.value,
+          taxPreset: state.taxPreset,
           taxRate: Number.isFinite(taxPct) ? taxPct / 100 : 0,
           median: parseNum(els.inputMedian.value),
           buy: parseNum(els.inputBuy.value),
@@ -2107,6 +2581,8 @@
         if (!res) {
           els.emptyState.hidden = false;
           els.ledgerBlock.hidden = true;
+          els.summaryPanel.removeAttribute("data-verdict");
+          els.mobileStickyBar.removeAttribute("data-verdict");
           els.msbVerdict.textContent = "ВВОД";
           els.msbVerdict.removeAttribute("data-verdict");
           els.msbNet.textContent = "Укажите цены";
@@ -2118,6 +2594,8 @@
 
         els.emptyState.hidden = true;
         els.ledgerBlock.hidden = false;
+        els.summaryPanel.dataset.verdict = res.verdict;
+        els.mobileStickyBar.dataset.verdict = res.verdict;
 
         els.outVerdict.textContent = res.verdict;
         els.outVerdict.dataset.verdict = res.verdict;
@@ -2129,8 +2607,10 @@
         const gap = res.maxBuy - res.buy;
         if (gap >= 0) {
           els.outBuyGap.textContent = "Запас к потолку: +" + fmtRub(gap);
+          els.outBuyGap.dataset.state = "good";
         } else {
           els.outBuyGap.textContent = "Нужен торг: " + fmtRub(gap);
+          els.outBuyGap.dataset.state = "warn";
         }
 
         els.outInvested.textContent = fmtRub(res.totalInvested);
@@ -2148,7 +2628,6 @@
         els.outRepair.textContent = fmtDeductionRub(res.repair);
         els.outBuy.textContent = fmtDeductionRub(res.buy);
 
-        // Mobile sticky readout
         els.msbVerdict.textContent = res.verdict;
         els.msbVerdict.dataset.verdict = res.verdict;
         els.msbNet.textContent = fmtSignedRub(res.netProfit);
@@ -2169,7 +2648,7 @@
             " | Ремонт: " + fmtDeductionRub(res.repair),
           "Чистая прибыль: " + fmtSignedRub(res.netProfit) +
             " | ROI: " + res.roiPct.toFixed(1) + "%" +
-            " | Потолок выкупа: " + fmtRub(res.maxBuy),
+            " | Потолок выкупа (MaxBuy): " + fmtRub(res.maxBuy),
           "Вердикт: " + res.verdict
         ];
         return lines.join("\n");
@@ -2179,9 +2658,9 @@
         const params = new URLSearchParams();
         params.set("model", els.inputModel.value.trim());
         params.set("mode", state.mode);
-        params.set("platform", els.selectPlatform.value);
+        params.set("platform", state.platform);
         params.set("fee", els.inputFeePct.value.trim());
-        params.set("tax", els.selectTax.value);
+        params.set("tax", state.taxPreset);
         params.set("taxRate", els.inputTaxPct.value.trim());
         params.set("median", els.inputMedian.value.trim());
         params.set("buy", els.inputBuy.value.trim());
@@ -2196,11 +2675,23 @@
         params.set("tab", state.activeTab);
         const url = new URL(window.location.href);
         url.search = params.toString();
+        url.hash = "";
         return url;
       }
 
+      function readUrlParams() {
+        if (window.location.search && window.location.search.length > 1) {
+          return new URLSearchParams(window.location.search);
+        }
+        if (window.location.hash && window.location.hash.includes("=")) {
+          const cleanHash = window.location.hash.replace(/^#\??/, "");
+          return new URLSearchParams(cleanHash);
+        }
+        return new URLSearchParams();
+      }
+
       function hydrateFromUrl() {
-        const params = new URLSearchParams(window.location.search);
+        const params = readUrlParams();
         if (Array.from(params.keys()).length === 0) return false;
 
         let touched = false;
@@ -2212,7 +2703,7 @@
 
         const platform = params.get("platform");
         if (platform && Object.prototype.hasOwnProperty.call(PLATFORMS, platform)) {
-          els.selectPlatform.value = platform;
+          state.platform = platform;
           const defRate = PLATFORMS[platform].rate;
           if (defRate !== null) {
             els.inputFeePct.value = String(roundHalfEven(defRate * 10000) / 100);
@@ -2228,7 +2719,7 @@
 
         const tax = params.get("tax");
         if (tax && Object.prototype.hasOwnProperty.call(TAX_PRESETS, tax)) {
-          els.selectTax.value = tax;
+          state.taxPreset = tax;
           els.inputTaxPct.value = String(roundHalfEven(TAX_PRESETS[tax].rate * 10000) / 100);
           touched = true;
         }
@@ -2260,13 +2751,14 @@
 
         const mode = params.get("mode");
         if (mode && VALID_MODES.has(mode)) {
-          setMode(mode);
+          state.mode = mode;
           touched = true;
         }
 
         if (touched) {
           setActivePresetButton("");
-          updateTaxHint();
+          syncTaxUI();
+          setMode(state.mode);
         }
 
         const tab = params.get("tab");
@@ -2276,7 +2768,11 @@
         return touched;
       }
 
-      // Apple A-code Decoder rendering via safe DOM nodes and textContent
+      // Apple Axxxx Decoder rendering via safe DOM nodes and textContent
+      function formatModelCopyLine(item) {
+        return item.code + " - " + item.model + " (" + item.year + ") | " + item.region + " | " + item.spec;
+      }
+
       function renderDecoder() {
         const rawQuery = els.inputCodeSearch.value.trim().toUpperCase();
         const digitsOnly = /^\d{4}$/.test(rawQuery);
@@ -2298,91 +2794,148 @@
             item.spec
           ).toUpperCase();
           return queryTokens.every(function (tok) {
-            if (tok === "DUAL" && haystack.includes("2 ФИЗИЧЕСКИЕ")) return true;
+            if ((tok === "DUAL" || tok === "2SIM") && haystack.includes("2 ФИЗИЧЕСКИЕ")) return true;
+            if (tok === "КИТАЙ" && haystack.includes("CHINA")) return true;
+            if (tok === "США" && haystack.includes("US")) return true;
+            if (tok === "ЕСИМ" && haystack.includes("ESIM")) return true;
             return haystack.includes(tok);
           });
         });
 
         els.decoderCount.textContent = "Показано " + matches.length + " из " + APPLE_MODELS.length;
-        els.decoderBody.textContent = "";
+        els.decoderGrid.textContent = "";
 
         if (matches.length === 0) {
-          els.decoderTable.hidden = true;
+          els.decoderGrid.hidden = true;
           els.decoderEmpty.hidden = false;
           return;
         }
 
-        els.decoderTable.hidden = false;
+        els.decoderGrid.hidden = false;
         els.decoderEmpty.hidden = true;
 
         const frag = document.createDocumentFragment();
         matches.forEach(function (item) {
-          const tr = document.createElement("tr");
+          const card = document.createElement("article");
+          card.className = "code-card";
 
-          const tdCode = document.createElement("td");
-          tdCode.className = "code-cell";
-          tdCode.textContent = item.code;
+          const body = document.createElement("div");
 
-          const tdModel = document.createElement("td");
-          tdModel.className = "model-cell";
-          tdModel.textContent = item.model;
+          const top = document.createElement("div");
+          top.className = "code-card-top";
 
-          const tdYear = document.createElement("td");
-          tdYear.className = "year-cell";
-          tdYear.textContent = item.year;
+          const codeEl = document.createElement("span");
+          codeEl.className = "code-num";
+          codeEl.textContent = item.code;
 
-          const tdRegion = document.createElement("td");
-          tdRegion.className = "meta-cell";
-          tdRegion.textContent = item.region;
+          const yearEl = document.createElement("span");
+          yearEl.className = "code-year";
+          yearEl.textContent = item.cat + " · " + item.year;
 
-          const tdSpec = document.createElement("td");
-          tdSpec.className = "meta-cell";
-          tdSpec.textContent = item.spec;
+          top.appendChild(codeEl);
+          top.appendChild(yearEl);
 
-          const tdAct = document.createElement("td");
-          tdAct.className = "action-cell";
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "use-model-btn";
-          btn.textContent = "В расчет";
-          btn.addEventListener("click", function () {
+          const modelEl = document.createElement("p");
+          modelEl.className = "code-model";
+          modelEl.textContent = item.model;
+
+          const specsEl = document.createElement("p");
+          specsEl.className = "code-specs";
+          specsEl.textContent = item.region + " · " + item.spec;
+
+          body.appendChild(top);
+          body.appendChild(modelEl);
+          body.appendChild(specsEl);
+
+          const actions = document.createElement("div");
+          actions.className = "code-card-actions";
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "card-btn-secondary";
+          copyBtn.textContent = "Скопировать";
+          copyBtn.addEventListener("click", function () {
+            const line = formatModelCopyLine(item);
+            copyText(
+              line,
+              function () {
+                copyBtn.textContent = "Скопировано";
+                copyBtn.dataset.copied = "true";
+                setTimeout(function () {
+                  copyBtn.textContent = "Скопировать";
+                  copyBtn.removeAttribute("data-copied");
+                }, 1800);
+              },
+              function () {
+                copyBtn.textContent = "Нет доступа";
+                setTimeout(function () {
+                  copyBtn.textContent = "Скопировать";
+                }, 1800);
+              }
+            );
+          });
+
+          const useBtn = document.createElement("button");
+          useBtn.type = "button";
+          useBtn.className = "card-btn-primary";
+          useBtn.textContent = "В расчет";
+          useBtn.addEventListener("click", function () {
             const labelParts = item.cat === "MacBook" || item.cat === "iPad"
               ? item.model + " " + item.region + " (" + item.code + ")"
               : item.model + " (" + item.code + ")";
             els.inputModel.value = labelParts;
-            els.selectPlatform.value = "avito_electronics_7";
-            els.inputFeePct.value = "7";
             setActivePresetButton("");
+            setPlatform("avito_electronics_7", false);
             setMode("retail");
             setActiveTab("margin");
             recalculate();
             els.inputMedian.focus();
             els.inputMedian.select();
           });
-          tdAct.appendChild(btn);
 
-          tr.appendChild(tdCode);
-          tr.appendChild(tdModel);
-          tr.appendChild(tdYear);
-          tr.appendChild(tdRegion);
-          tr.appendChild(tdSpec);
-          tr.appendChild(tdAct);
-          frag.appendChild(tr);
+          actions.appendChild(copyBtn);
+          actions.appendChild(useBtn);
+
+          card.appendChild(body);
+          card.appendChild(actions);
+          frag.appendChild(card);
         });
 
-        els.decoderBody.appendChild(frag);
+        els.decoderGrid.appendChild(frag);
       }
 
       // Event bindings
-      els.tabMargin.addEventListener("click", function () { setActiveTab("margin"); });
+      els.btnThemeToggle.addEventListener("click", function () {
+        applyTheme(state.theme === "dark" ? "light" : "dark", true);
+      });
+
+      els.tabMargin.addEventListener("click", function () {
+        setActiveTab("margin");
+      });
+
       els.tabCodes.addEventListener("click", function () {
         setActiveTab("codes");
         els.inputCodeSearch.focus();
       });
 
+      [els.tabMargin, els.tabCodes].forEach(function (tabEl) {
+        tabEl.addEventListener("keydown", function (ev) {
+          if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+            ev.preventDefault();
+            const next = state.activeTab === "margin" ? "codes" : "margin";
+            setActiveTab(next);
+            (next === "margin" ? els.tabMargin : els.tabCodes).focus();
+          }
+        });
+      });
+
+      els.mobileStickyBar.addEventListener("click", function () {
+        els.summaryPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
       els.presetButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
-          applyPreset(btn.dataset.preset);
+          applyPreset(btn.dataset.preset, false);
         });
       });
 
@@ -2393,6 +2946,40 @@
         });
       });
 
+      els.platformButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setActivePresetButton("");
+          setPlatform(btn.dataset.platform, true);
+        });
+      });
+
+      els.inputFeePct.addEventListener("input", function () {
+        const pct = parseNum(els.inputFeePct.value);
+        const currentEntry = PLATFORMS[state.platform];
+        if (currentEntry && currentEntry.rate !== null) {
+          const presetPct = roundHalfEven(currentEntry.rate * 10000) / 100;
+          if (Number.isFinite(pct) && Math.abs(pct - presetPct) > 1e-9) {
+            state.platform = "custom";
+          }
+        }
+        setActivePresetButton("");
+        syncPlatformUI();
+        savePrefs();
+        recalculate();
+      });
+
+      els.taxButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setTaxPreset(btn.dataset.tax, true);
+        });
+      });
+
+      els.inputTaxPct.addEventListener("input", function () {
+        syncTaxUI();
+        savePrefs();
+        recalculate();
+      });
+
       els.shipButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
           els.inputShip.value = btn.dataset.ship;
@@ -2401,42 +2988,21 @@
         });
       });
 
-      els.selectPlatform.addEventListener("change", function () {
-        const entry = PLATFORMS[els.selectPlatform.value];
-        if (entry && entry.rate !== null) {
-          els.inputFeePct.value = String(roundHalfEven(entry.rate * 10000) / 100);
-        }
-        setActivePresetButton("");
-        recalculate();
-      });
-
-      els.selectTax.addEventListener("change", function () {
-        const entry = TAX_PRESETS[els.selectTax.value];
-        if (entry) {
-          els.inputTaxPct.value = String(roundHalfEven(entry.rate * 10000) / 100);
-        }
-        updateTaxHint();
-        setActivePresetButton("");
-        recalculate();
-      });
-
-      els.inputTaxPct.addEventListener("input", function () {
-        updateTaxHint();
-        setActivePresetButton("");
-        recalculate();
+      [els.inputTarget, els.inputMinRoi].forEach(function (el) {
+        el.addEventListener("input", function () {
+          savePrefs();
+          recalculate();
+        });
       });
 
       [
         els.inputModel,
         els.inputMedian,
         els.inputBuy,
-        els.inputFeePct,
         els.inputShip,
         els.inputRepair,
         els.inputDonorRecovery,
-        els.inputDonorCap,
-        els.inputTarget,
-        els.inputMinRoi
+        els.inputDonorCap
       ].forEach(function (el) {
         el.addEventListener("input", function () {
           setActivePresetButton("");
@@ -2444,9 +3010,19 @@
         });
       });
 
+      els.btnResetPrefs.addEventListener("click", function () {
+        safeRemoveStorage(STORAGE_PREFS_KEY);
+        applyPreset("iphone16pm", true);
+        showFeedback("Настройки сброшены по умолчанию");
+      });
+
       els.btnCopySummary.addEventListener("click", function () {
         if (!state.lastResult) return;
-        copyText(buildSummaryText(state.lastResult), "Расчет скопирован в буфер");
+        copyText(
+          buildSummaryText(state.lastResult),
+          function () { showFeedback("Расчет скопирован в буфер"); },
+          function () { showFeedback("Не удалось скопировать автоматически"); }
+        );
       });
 
       els.btnCopyLink.addEventListener("click", function () {
@@ -2454,13 +3030,16 @@
         try {
           window.history.replaceState(null, "", url.pathname + url.search);
         } catch (err) {
-          // Ignore replaceState restriction on opaque file:// origins
+          // Ignore replaceState restriction on file:// origins
         }
-        copyText(url.toString(), "Ссылка на расчет скопирована");
+        copyText(
+          url.toString(),
+          function () { showFeedback("Ссылка на расчет скопирована"); },
+          function () { showFeedback("Скопируйте ссылку из адресной строки"); }
+        );
       });
 
-      els.inputCodeSearch.addEventListener("input", renderDecoder);
-      els.btnClearSearch.addEventListener("click", function () {
+      function resetDecoderFilter() {
         els.inputCodeSearch.value = "";
         state.activeCat = "all";
         els.catButtons.forEach(function (b) {
@@ -2468,7 +3047,11 @@
         });
         renderDecoder();
         els.inputCodeSearch.focus();
-      });
+      }
+
+      els.inputCodeSearch.addEventListener("input", renderDecoder);
+      els.btnClearSearch.addEventListener("click", resetDecoderFilter);
+      els.btnShowAllCodes.addEventListener("click", resetDecoderFilter);
 
       els.catButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -2480,18 +3063,25 @@
         });
       });
 
-      // Expose pure helper for automated parity verification without polluting global UI
+      // Expose pure helpers for automated parity checks without polluting UI
       window.__AVITO_MARGIN_ENGINE__ = {
         evaluateDeal: evaluateDeal,
         roundHalfEven: roundHalfEven,
         APPLE_MODELS: APPLE_MODELS
       };
 
-      // Initial render
+      // Boot sequence: theme -> default deal -> localStorage prefs -> URL params (highest priority)
+      const savedTheme = safeGetStorage(STORAGE_THEME_KEY);
+      applyTheme(savedTheme === "dark" ? "dark" : "light", false);
+
+      applyPreset("iphone16pm", true);
+      const restored = restorePrefs();
+      if (restored) {
+        syncPlatformUI();
+        syncTaxUI();
+      }
       const hydrated = hydrateFromUrl();
       if (!hydrated) {
-        applyPreset("iphone16pm");
-      } else {
         recalculate();
       }
       renderDecoder();
